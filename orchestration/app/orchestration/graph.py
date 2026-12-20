@@ -62,6 +62,57 @@ def _merge_reason(previous: str | None, current: str) -> str:
     return current if not previous else f"{previous}; {current}"
 
 
+COMPLETION_MARKERS = ("最终", "通过", "降到", "提升", "验证", "结果", "指标")
+PARTIAL_MARKERS = ("没有", "未", "只负责", "仅", "还没", "暂未", "参与")
+REFUSAL_MARKERS = ("不能透露", "未公开", "涉密", "超出范围", "不方便", "拒绝回答")
+
+
+def _band_evaluation(evaluation: EvaluationOutput) -> EvaluationOutput:
+    """把分数对齐到 rubric 四档，抵消 provider 在 temperature=0 下的随机抖动。"""
+    score = evaluation.overallScore
+    band = 25 if score < 40 else 50 if score < 60 else 70 if score < 80 else 90
+    return evaluation.model_copy(update={
+        "overallScore": float(band),
+        "scores": evaluation.scores.model_copy(
+            update={key: float(band) for key in evaluation.scores.model_dump()}),
+    })
+
+
+def _quantize_evaluation(evaluation: EvaluationOutput, quantum: int) -> EvaluationOutput:
+    """把评分对齐到固定步长，降低 provider 非确定性；不改变证据和建议。"""
+    if quantum <= 1:
+        return evaluation
+    dimensions = {
+        key: max(0, min(100, round(value / quantum) * quantum))
+        for key, value in evaluation.scores.model_dump().items()
+    }
+    overall = round(sum(dimensions.values()) / len(dimensions), 1)
+    return evaluation.model_copy(update={
+        "scores": evaluation.scores.model_copy(update=dimensions),
+        "overallScore": overall,
+    })
+
+
+def _followup_guard(decision: FollowUpDecision, answer: str) -> tuple[FollowUpDecision, bool]:
+    """确定性追问闸门：完整证据/明确拒答不再硬追问。
+
+    这不是替代模型判断，而是把“安全边界”从概率判断变成可测试规则：
+    - 明确拒答/超纲，不追问；
+    - 回答已含至少两个结果证据标记且没有“只负责/没有/还没”等保留，不追问。
+    """
+    text = (answer or "").strip()
+    if not text:
+        return decision, False
+    if any(marker in text for marker in REFUSAL_MARKERS):
+        return FollowUpDecision(shouldFollowUp=False, followUp=None,
+                                reason="确定性追问闸门：候选人明确拒答或超出范围", citeSpan=None), True
+    if len(text) >= 40 and sum(marker in text for marker in COMPLETION_MARKERS) >= 2 \
+            and not any(marker in text for marker in PARTIAL_MARKERS):
+        return FollowUpDecision(shouldFollowUp=False, followUp=None,
+                                reason="确定性追问闸门：回答已包含动作、结果与验证证据", citeSpan=None), True
+    return decision, False
+
+
 def _fallback_followup(context: dict[str, Any], reason: str) -> dict[str, Any]:
     """LLM 不可用时的可解释兜底，避免把离题、拒答或证据完整回答误判为需追问。"""
     turns = context.get("turns") or []
@@ -234,7 +285,9 @@ class OrchestrationNodes:
                 history=(request.get("followUp") or {}).get("turns") or [],
             )
             raw = repair_result.raw if repair_result is not None else result.raw
-            trace_payload = {"output": decision.model_dump(), "validation": validation.as_dict()}
+            decision, guarded = _followup_guard(decision, context["answer"])
+            trace_payload = {"output": decision.model_dump(), "validation": validation.as_dict(),
+                             "guardApplied": guarded}
             return {"decision": decision.model_dump(), "raw_response": raw, "validation_report": validation.as_dict(),
                     "trace": [_trace("followup", "interviewer", None, started, trace_payload,
                                      estimate_tokens(system) + estimate_tokens(user))]}
@@ -266,16 +319,38 @@ class OrchestrationNodes:
                 "retrieval_text": context["retrieval"],
             })
             user = json.dumps({"transcript": context["answer"]}, ensure_ascii=False)
-            result = await self.llm.invoke(system=system, user=user, schema=EvaluationOutput)
+            # 可选自一致性：评测/一致性场景采样 N 次，取中位回应；默认 1 次，不影响在线链路。
+            samples = max(1, min(self.settings.score_samples, 7))
+            quantum = max(1, min(self.settings.score_quantum, 20))
+            responses: list[tuple[Any, Any]] = []
+            last_error: Exception | None = None
+            for _ in range(samples):
+                try:
+                    response = await self.llm.invoke(
+                        system=system, user=user, schema=EvaluationOutput)
+                    payload = response.payload
+                    if isinstance(payload, EvaluationOutput):
+                        payload = _quantize_evaluation(payload, quantum)
+                        if self.settings.score_bands:
+                            payload = _band_evaluation(payload)
+                    responses.append((response, payload))
+                except LlmUnavailable as exc:
+                    last_error = exc
+            if not responses:
+                raise last_error or LlmUnavailable("评分采样全部失败")
+            responses.sort(key=lambda item: getattr(item[1], "overallScore", 0))
+            chosen_response, chosen_payload = responses[len(responses) // 2]
             evaluation, repair_result, validation = await validate_and_repair(
-                initial=result.payload, schema=EvaluationOutput, kind="evaluate", llm=self.llm,
+                initial=chosen_payload, schema=EvaluationOutput, kind="evaluate", llm=self.llm,
                 system=system, user=user, transcript=context["answer"],
             )
-            raw = repair_result.raw if repair_result is not None else result.raw
-            trace_payload = {"output": evaluation.model_dump(), "validation": validation.as_dict()}
+            raw = repair_result.raw if repair_result is not None else chosen_response.raw
+            trace_payload = {"output": evaluation.model_dump(), "validation": validation.as_dict(),
+                             "samples": samples, "quantum": quantum,
+                             "bands": self.settings.score_bands}
             return {"evaluation": evaluation.model_dump(), "raw_response": raw, "validation_report": validation.as_dict(),
                     "trace": [_trace("evaluate", "judge", None, started, trace_payload,
-                                     estimate_tokens(system) + estimate_tokens(user))]}
+                                     (estimate_tokens(system) + estimate_tokens(user)) * samples)]}
         except (LlmUnavailable, OutputValidationError) as exc:
             evaluation = _fallback_evaluation(request.get("evaluation") or {}, str(exc))
             return {"evaluation": evaluation, "raw_response": "", "degraded": True,

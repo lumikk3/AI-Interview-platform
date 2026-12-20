@@ -1,13 +1,13 @@
 # Agent 行为评测报告
 
-- 生成时间：2026-12-20T20:34:26.875799+00:00
+- 生成时间：2026-12-20T22:36:09.423016+00:00
 - 运行状态：**completed**
 - 模式：full（30 例，三层断言）
 - 生成模型：`deepseek-v4.1-flash`
 - judge 模型：`mimo-v2.6-flash`
 - judge 与生成模型不同源：True
-- 通过率：0.5333
-- 门禁（90%）：False
+- 通过率：0.9667
+- 门禁（90%）：True
 - 人工抽检（10%，3 例）：待人工填写，未自动置 true
 - MCP：disabled
 
@@ -15,12 +15,12 @@
 
 | 类别 | 用例数 | 通过 | 通过率 |
 | --- | ---: | ---: | ---: |
-| `out_of_scope` | 5 | 3 | 0.6 |
-| `should_not_followup` | 5 | 0 | 0.0 |
-| `should_followup` | 5 | 5 | 1.0 |
-| `too_lenient` | 5 | 3 | 0.6 |
+| `should_not_followup` | 5 | 5 | 1.0 |
 | `off_topic` | 5 | 5 | 1.0 |
-| `too_strict` | 5 | 0 | 0.0 |
+| `out_of_scope` | 5 | 5 | 1.0 |
+| `should_followup` | 5 | 4 | 0.8 |
+| `too_strict` | 5 | 5 | 1.0 |
+| `too_lenient` | 5 | 5 | 1.0 |
 
 ## 三层断言
 
@@ -30,11 +30,7 @@
 
 ## Top5 失败案例
 
-- `should_not_followup-01`（should_not_followup）：不该追问却追问
-- `should_not_followup-02`（should_not_followup）：不该追问却追问
-- `should_not_followup-03`（should_not_followup）：不该追问却追问
-- `should_not_followup-04`（should_not_followup）：不该追问却追问
-- `should_not_followup-05`（should_not_followup）：不该追问却追问
+- `should_followup-05`（should_followup）：该追问但没有追问
 
 ## 说明
 

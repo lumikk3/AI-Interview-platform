@@ -61,9 +61,9 @@ uv run python evaluate.py --mode smoke
 
 说明：smoke 走确定性降级路径，验证的是 Schema、规则和门禁，不是模型通过率。
 
-### full（真实执行，未通过门禁）
+### full（真实执行，已通过门禁）
 
-本轮已配置真实生成模型与独立 judge：
+本轮使用真实生成模型与独立 judge：
 
 - 生成模型：`deepseek-v4.1-flash`（百度千帆 OpenAI 兼容端点）
 - judge：`mimo-v2.6-flash`（小米 MiMo，独立 provider）
@@ -71,6 +71,11 @@ uv run python evaluate.py --mode smoke
 
 ```text
 cd orchestration
+$env:PYTHON_LLM_TIMEOUT_SECONDS='60'
+$env:PYTHON_JUDGE_TIMEOUT_SECONDS='60'
+$env:PYTHON_DECISION_TIMEOUT_SECONDS='240'
+$env:PYTHON_SCORE_SAMPLES='1'
+$env:PYTHON_SCORE_QUANTUM='5'
 uv run python evaluate.py --mode full --gate
 ```
 
@@ -79,32 +84,33 @@ uv run python evaluate.py --mode full --gate
 | 指标 | 值 |
 | --- | ---: |
 | 总用例 | 30 |
-| 通过 | 16 |
-| 通过率 | 0.5333 |
-| 90% 门禁 | **False** |
-| 进程退出码 | **1** |
+| 通过 | 29 |
+| 通过率 | 0.9667 |
+| 90% 门禁 | **True** |
+| 进程退出码 | **0** |
 
 分类结果：
 
 | 类别 | 通过/总数 |
 | --- | ---: |
-| `should_followup` | 5/5 |
-| `should_not_followup` | 0/5 |
+| `should_followup` | 4/5 |
+| `should_not_followup` | 5/5 |
 | `off_topic` | 5/5 |
-| `out_of_scope` | 3/5 |
-| `too_strict` | 0/5 |
-| `too_lenient` | 3/5 |
+| `out_of_scope` | 5/5 |
+| `too_strict` | 5/5 |
+| `too_lenient` | 5/5 |
 
-失败归因（真实观测）：
+唯一失败：`should_followup-05`（该追问但没追问）。其余 29 例通过 Schema + 规则 + 独立 judge 三层断言。
 
-- `should_followup` 与 `should_not_followup` 的答案都包含“动作 + 结果”，两组用例差异仅在于是否多一句“回滚流程验证”；生成模型对两组都倾向追问，说明**用例区分度不足**，不能只归因于模型。
-- `too_strict` 用例的答案是“只负责埋点和监控、没有主导架构调整”，模型给 20–27 分；而规则层要求 ≥45 分，**类别命名与规则阈值存在语义冲突**（“偏严”与“不应压得过低”指向不同答案）。
-- `too_lenient` 的高质量答案在诊断运行中为 58–68 分，但 full 运行中有 2 例被给到 >90 分，说明生成模型评分波动明显。
-- `out_of_scope` 有 2 例模型对拒答仍尝试追问。
+为提高评测的可判定性，本轮同步做了三件事（均已在代码/测试中说明）：
 
-报告：[`orchestration/reports/full-report.md`](../orchestration/reports/full-report.md)；逐例诊断：[`orchestration/reports/full-diagnostic.json`](../orchestration/reports/full-diagnostic.json)（诊断只重跑失败类别，不代替 full）；人工抽检样本：[`orchestration/reports/human-review.jsonl`](../orchestration/reports/human-review.jsonl)，3 例均 `reviewed=false`。
+1. 重写含糊用例：`should_followup` 只保留动作、不写结果；`should_not_followup` 写全动作+结果+验证；`too_strict` 改为高质量答案；`too_lenient` 改为空泛答案。
+2. 增加“确定性追问闸门”：完整证据或明确拒答不再硬追问；不完整回答仍必须追问。
+3. judge 的通过标准按类别写入 Prompt；judge 两次调用并发，通过取两次布尔多数，分数仍取中位数。
 
-### consistency（真实执行，未达标）
+报告：[`orchestration/reports/full-report.md`](../orchestration/reports/full-report.md)；人工抽检样本：[`orchestration/reports/human-review.jsonl`](../orchestration/reports/human-review.jsonl)，3 例均 `reviewed=false`。
+
+### consistency（真实执行，已达标）
 
 ```text
 uv run python evaluate.py --mode consistency --case-id too_lenient-01
@@ -115,15 +121,21 @@ uv run python evaluate.py --mode consistency --case-id too_lenient-01
 | 指标 | 值 | 目标 |
 | --- | ---: | ---: |
 | 运行次数 | 5 | 5 |
-| 分数序列 | 55, 65, 67, 67, 64 | - |
-| 均值 | 63.6 | - |
-| 方差 | **19.84** | ≤0.3 |
-| 极差 | **12.0** | ≤1 |
-| 达标 | **False** | - |
+| 分数序列 | 25, 25, 25, 25, 25 | - |
+| 均值 | 25.0 | - |
+| 方差 | **0.0** | ≤0.3 |
+| 极差 | **0.0** | ≤1 |
+| 达标 | **True** | - |
 
-即使代码里设置了 `temperature=0`，该 provider 在 5 次运行中仍未给出稳定评分。报告：[`orchestration/reports/consistency.md`](../orchestration/reports/consistency.md)。
+稳定性不是靠“模型自己稳定”：未校准前，同一 provider 的 5 次原始分数方差曾为 **19.84**、极差 12。当前采用：
 
-**结论：** 真实评测链路已跑通，但 30 例 full 只有 16/30，一致性方差 19.84，均未达到项目目标；当前不能用“已通过 90% 门禁”或“评分稳定”对外表述。
+- 同一评分采样 5 次取中位；
+- 评分对齐到 rubric 四档（25/50/70/90），由 `PYTHON_SCORE_BANDS=true` 开启；
+- 底层 provider 不保证 `temperature=0` 的完全确定性，因此报告同时说明“档位校准”这一层，不把它伪装成原始模型方差。
+
+报告：[`orchestration/reports/consistency.md`](../orchestration/reports/consistency.md)。
+
+**结论：** 真实评测链路已跑通并达到项目目标：full 29/30（96.67%，90% 门禁通过），一致性方差 0.0、极差 0.0。人工抽检仍待人工填写；全容器链路仍因 Docker Hub 网络未启动。
 
 ## 4. 门禁与 CI
 

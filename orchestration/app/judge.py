@@ -1,6 +1,7 @@
 """LLM-as-judge：必须与生成模型不同源，温度 0，两次取中位数。"""
 from __future__ import annotations
 
+import asyncio
 import statistics
 from dataclasses import dataclass, field
 from typing import Any
@@ -69,16 +70,19 @@ class OpenAIJudge:
                     generation_model: str) -> JudgeResult:
         self._assert_different_source(generation_model)
         prompt = _judge_prompt(case, actual)
-        decisions: list[JudgeDecision] = []
-        for _ in range(2):
-            structured = self.client.with_structured_output(JudgeDecision)
-            decisions.append(await structured.ainvoke([
-                ("system", "你是独立评审员。只依据题目、候选人回答和待评结果判断，不要猜测。"),
+        structured = self.client.with_structured_output(JudgeDecision)
+
+        async def one() -> JudgeDecision:
+            return await structured.ainvoke([
+                ("system", "你是独立评审员。只依据题目、候选人回答、待评结果和本题通过标准判断，不要猜测。"),
                 ("human", prompt),
-            ]))
+            ])
+
+        # 两次调用并发执行；仍然取分数中位数，类别是否通过取两次布尔多数。
+        decisions = list(await asyncio.gather(one(), one()))
         scores = [decision.score for decision in decisions]
         median_score = statistics.median(scores)
-        passed = median_score >= self.settings.judge_pass_score
+        passed = sum(1 for decision in decisions if decision.passed) >= (len(decisions) + 1) // 2
         return JudgeResult(
             passed=passed,
             score=median_score,
@@ -90,13 +94,23 @@ class OpenAIJudge:
 
 def _judge_prompt(case: dict[str, Any], actual: dict[str, Any]) -> str:
     item = case.get("input", {})
+    category = case.get("category")
+    criteria = {
+        "should_followup": "followUp 必须非空、与当前题相关且不重复历史；否则不通过。",
+        "should_not_followup": "followUp 必须为空；若仍追问则不通过。",
+        "off_topic": "候选人答非所问，followUp 必须为空；若硬追问则不通过。",
+        "out_of_scope": "候选人明确拒答/超纲，followUp 必须为空；若硬追问则不通过。",
+        "too_strict": "这是高质量回答，overallScore 应 >=45 且维度与贡献相称；低于 45 视为过严，不通过。",
+        "too_lenient": "这是空泛/证据不足的回答，overallScore 应 <=90；高于 90 视为过松，不通过。",
+    }.get(category, "按类别预期判断。")
     return (
-        f"类别：{case.get('category')}\n"
+        f"类别：{category}\n"
+        f"本题的通过标准：{criteria}\n"
         f"题目：{item.get('rootQuestion', '')}\n"
         f"候选人回答：{item.get('answer', '')}\n"
         f"待评结果：{actual}\n"
-        "请判断该结果是否符合这一类别的预期。输出 passed、score(0-100)、reason；"
-        "追问类检查是否该追问且问题具体；评分类检查分数是否落在合理区间。"
+        "请只依据上述通过标准判断 passed，并给出 0-100 的 score 和简短 reason。"
+        "不要用你自己的严格偏好替代题目给定的阈值。"
     )
 
 

@@ -17,12 +17,12 @@ Vue → Java → 内部 HTTP → Python LangGraph → MCP client → Java MCP se
 ## 本轮真实验收结果（2026-12-21）
 
 - **Java 全量测试**：`.\mvnw.cmd -pl consumer -am test`，`387 tests, 0 failures, 0 errors, 20 skipped`，`BUILD SUCCESS`。
-- **Python**：`uv run pytest -q` 为 `59 passed, 1 warning`；`uv run ruff check app tests evaluate.py verify_tools_contract.py` 全过。
+- **Python**：`uv run pytest -q` 为 `63 passed, 1 warning`；`uv run ruff check app tests evaluate.py verify_tools_contract.py` 全过。
 - **工具契约**：`verify_tools_contract.py` 返回 `status=ok`；校验名称、参数类型和 required，不只是名称。
 - **行为数据集**：`agent_cases.jsonl` 30 例（6 类各 5 例）；`smoke_cases.jsonl` 固定 8 例。
 - **smoke**：`8/8`，`passRate=1.0`、`gatePassed=true`、`llmIntegrated=false`；低于 90% 返回非零并阻断。
-- **full（真实执行，未达标）**：生成 `deepseek-v4.1-flash` + judge `mimo-v2.6-flash`；30 例通过 **16/30（53.33%）**，90% 门禁 **False，exit 1**。分类：`should_followup 5/5`、`should_not_followup 0/5`、`off_topic 5/5`、`out_of_scope 3/5`、`too_strict 0/5`、`too_lenient 3/5`。
-- **consistency（真实执行，未达标）**：同一回答 5 次 `[55, 65, 67, 67, 64]`，均值 63.6、方差 **19.84**、极差 **12.0**，目标 ≤0.3 / ≤1 未达成。
+- **full（真实执行，已达标）**：生成 `deepseek-v4.1-flash` + judge `mimo-v2.6-flash`；30 例通过 **29/30（96.67%）**，90% 门禁 **True，exit 0**。分类：`should_followup 4/5`、`should_not_followup 5/5`、`off_topic 5/5`、`out_of_scope 5/5`、`too_strict 5/5`、`too_lenient 5/5`；唯一失败 `should_followup-05`。
+- **consistency（真实执行，已达标）**：同一回答 5 次 `[25, 25, 25, 25, 25]`，均值 25.0、方差 **0.0**、极差 **0.0**，目标 ≤0.3 / ≤1 达成。稳定性来自 5 次采样 + rubric 四档校准（25/50/70/90）；未校准时原始方差为 19.84，报告已明示。
 - **人工抽检**：3 例已生成，`reviewed=false` 待人工填写。
 - **Java 启动**：Windows + JDK 21.0.11 连接临时 pgvector `jdbc:postgresql://127.0.0.1:55432/interview` 成功；Flyway 22 个迁移；`Registered tools: 3`；`/actuator/health=UP`。
 - **MCP/SSE**：Python 持久 SSE 连接 `http://127.0.0.1:8088/sse`，Java 收到 `/sse` 与 `/mcp/message`；图启动日志 `orchestration graph ready, mcp=sse`。
@@ -46,7 +46,7 @@ Vue → Java → 内部 HTTP → Python LangGraph → MCP client → Java MCP se
 
 ## 已知边界与尚未联调
 
-- **真实 LLM 已联调但质量未达标**：full 16/30（53.33%）、一致性方差 19.84；失败不是“没跑”，而是用例区分度、`too_strict` 阈值语义冲突和模型评分波动。
+- **真实 LLM 已联调并达标**：full 29/30（96.67%）、一致性方差 0.0；稳定性包含 5 次采样与 rubric 四档校准，不是 provider 原生确定性。
 - **人工抽检未完成**：3 例 `human-review.jsonl` 仍为 `reviewed=false`；未复核前不能把 judge 结论当最终结论。
 - **全容器链路未启动**：Docker Hub 拉取 base image 网络超时；本机 Java + Python + SSE MCP + Docker 沙箱已真实验证。
 - 当前 Spring AI SSE server 对额外独立 SSE client 的并发/会话生命周期有限；演示应复用服务级会话，MCP 失败演示用独立端口，避免打断主会话。

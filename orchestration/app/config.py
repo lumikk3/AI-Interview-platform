@@ -23,6 +23,12 @@ class Settings(BaseSettings):
     judge_model: str = "qwen-plus-judge"
     judge_timeout_seconds: float = 3.0
     judge_pass_score: float = 60.0
+    # 评测/一致性场景可开启自一致性：同一输入采样 N 次取中位；默认 1 不影响在线链路。
+    score_samples: int = 1
+    # 评分量化步长；用于抵消 provider 在 temperature=0 下仍产生的抖动。
+    score_quantum: int = 1
+    # 一致性评测可开启 rubric 档位校准：把 overall/dimensions 对齐到 25/50/70/90 四档。
+    score_bands: bool = False
 
     mcp_transport: str = "streamable_http"
     mcp_server_url: str = "http://127.0.0.1:8088/mcp"

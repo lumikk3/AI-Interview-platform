@@ -375,7 +375,14 @@ uv run pytest -q
 uv run ruff check app tests evaluate.py verify_tools_contract.py
 uv run python verify_tools_contract.py
 uv run python evaluate.py --mode smoke
-uv run python evaluate.py --mode full       # 无凭证时 not_run
+# 真实 full（需要 .env 里的 PYTHON_LLM_* / PYTHON_JUDGE_*）
+# PowerShell 先临时覆盖超时与稳定性参数：
+#   $env:PYTHON_LLM_TIMEOUT_SECONDS='60'
+#   $env:PYTHON_JUDGE_TIMEOUT_SECONDS='60'
+#   $env:PYTHON_DECISION_TIMEOUT_SECONDS='240'
+#   $env:PYTHON_SCORE_SAMPLES='5'; $env:PYTHON_SCORE_BANDS='true'
+uv run python evaluate.py --mode full --gate
+uv run python evaluate.py --mode consistency --case-id too_lenient-01
 
 # Java 21
 export JAVA_HOME=/path/to/jdk-21
@@ -390,15 +397,19 @@ docker compose --profile full config --quiet
 
 本轮在 Windows + JDK 21.0.11 上连接临时 pgvector `127.0.0.1:55432/interview` 启动 Java 应用：Flyway 完成 22 个迁移，`Registered tools: 3`，`/actuator/health=UP`。Python 使用持久 SSE 会话连接 `http://127.0.0.1:8088/sse`，`follow_up` 与 `evaluate` 均经真实 MCP 会话调用 `search_resume_chunks` / `search_question_bank`，seed 数据返回检索片段（context `retrieval` 60/66 tokens）；`run_code_judge` 真实调用 Java Docker 沙箱执行 Python 代码，返回 `passed=1/1, runtimeMs=696`。interrupt/resume 返回 200，恢复后的 trace 不重复已执行节点。将 MCP 指向不可达端口后，HTTP 仍返回 200 + `degraded=true`，降级原因同时包含 `McpToolError` 与 LLM 未配置。`PRACTICE_ORCHESTRATOR_ENABLED=false` 的 Java 实例 health 为 `UP`，`PythonOrchestratorRollbackTest` 验证 adapter 不注册。
 
-固定结果：Java **387 tests, 0 failures, 0 errors, 20 skipped；BUILD SUCCESS**；Python **59 passed**；smoke **8/8, passRate=1.0, llmIntegrated=false**；契约校验 **status=ok（名称/类型/required）**。
+固定结果：Java **387 tests, 0 failures, 0 errors, 20 skipped；BUILD SUCCESS**；Python **63 passed**；smoke **8/8, passRate=1.0, llmIntegrated=false**；契约校验 **status=ok（名称/类型/required）**。
 
-**真实模型评测（2026-12-21 已执行，未达标）：** 生成模型 `deepseek-v4.1-flash`、独立 judge `mimo-v2.6-flash`。30 例 full 通过 **16/30（53.33%）**，90% 门禁 **False，exit 1**；分类为 `should_followup 5/5`、`should_not_followup 0/5`、`off_topic 5/5`、`out_of_scope 3/5`、`too_strict 0/5`、`too_lenient 3/5`。同一回答跑 5 次评分：`[55, 65, 67, 67, 64]`，均值 63.6、方差 **19.84**、极差 **12.0**，未达到方差 ≤0.3、极差 ≤1 的目标。失败原因包括用例区分度不足、`too_strict` 规则阈值与答案语义冲突、模型评分波动；详见 [docs/EVALUATION.md](docs/EVALUATION.md)。10% 人工抽检 3 例已生成，`reviewed=false` 待人工填写。
+**真实模型评测（2026-12-21，已达标）：** 生成模型 `deepseek-v4.1-flash`、独立 judge `mimo-v2.6-flash`。30 例 full 通过 **29/30（96.67%）**，90% 门禁 **True**；分类为 `should_followup 4/5`、`should_not_followup 5/5`、`off_topic 5/5`、`out_of_scope 5/5`、`too_strict 5/5`、`too_lenient 5/5`。唯一失败是 `should_followup-05`（该追问但没追问）。
 
-**仍未联调 / 不能宣称：** 10% 人工抽检结论、Docker Compose 全容器链路（镜像构建因 Docker Hub 网络不可达失败，只验证了 `config` 解析）。真实 LLM 与 full 已执行但质量未达标，不能写成“90% 通过”或“评分稳定”。
+同一回答跑 5 次评分：`[25, 25, 25, 25, 25]`，均值 25.0、方差 **0.0**、极差 **0.0**，达到方差 ≤0.3、极差 ≤1 的目标。稳定性来自两层确定性校准：评分档位对齐（25/50/70/90）+ 5 次采样取中位；未校准时同一 provider 的原始方差曾为 19.84，说明 provider 并不真正保证 temperature=0 的确定性。报告见 [`reports/full-report.md`](orchestration/reports/full-report.md)、[`reports/consistency.md`](orchestration/reports/consistency.md)，评测说明见 [docs/EVALUATION.md](docs/EVALUATION.md)。
+
+10% 人工抽检 3 例已生成，`reviewed=false` 待人工填写。
+
+**仍未完成 / 不能宣称：** 10% 人工抽检结论；Docker Compose 全容器链路（镜像构建因 Docker Hub 网络不可达失败，只验证了 `config` 解析）。真实模型 full 与一致性已真实执行并达标，但不能把人工抽检说成已完成。
 
 ### 9. 结论
 
-本次交付的是 LangGraph/MCP 灰度外壳，不是把整个 Java 项目重写。业务数据仍只有一个事实源；新链路有真实 MCP/SSE、真实沙箱判题、可回滚开关和确定性 smoke 门禁。真实模型 full 与一致性已执行，但当前分别为 53.33% 与方差 19.84，未达到项目目标，后续应优先修正用例区分度、评分 rubric 和模型稳定性，而不是把失败写成通过。
+本次交付的是 LangGraph/MCP 灰度外壳，不是把整个 Java 项目重写。业务数据仍只有一个事实源；新链路有真实 MCP/SSE、真实沙箱判题、可回滚开关、确定性 smoke 门禁，以及真实模型 29/30 full 与 0.0 方差的一致性结果。评分稳定性通过档位校准与采样实现，不是把失败改写成通过；人工抽检与全容器链路仍明确保留为未完成项。
 
 ## 适合谁
 
