@@ -151,7 +151,9 @@ public class PracticeFollowUpService {
         int rootIndex = PracticeQuestionCatalog.rootIndexOf(questionList, answeredIndex);
         if (answeredIndex < 0 || rootIndex < 0) {
             return new PracticeFollowUpContext(session.getRole(), session.getJobDescription(),
-                    rootQuestion, List.of(new PracticeFollowUpContext.Turn(rootQuestion, transcript)), nextRound);
+                    rootQuestion, List.of(new PracticeFollowUpContext.Turn(rootQuestion, transcript)), nextRound,
+                    session.getOwnerId(), session.getId().toString(), answer.getId().toString(),
+                    session.getResumeName());
         }
 
         Map<Integer, String> transcripts = new HashMap<>();
@@ -167,7 +169,8 @@ public class PracticeFollowUpService {
             turns.add(new PracticeFollowUpContext.Turn(text, spoken));
         }
         return new PracticeFollowUpContext(session.getRole(), session.getJobDescription(),
-                rootQuestion, turns, nextRound);
+                rootQuestion, turns, nextRound, session.getOwnerId(), session.getId().toString(),
+                answer.getId().toString(), session.getResumeName());
     }
 
     /** 优先用分析已经转写好的文本；没有就现转一次（这是"当场追问"的代价）。 */

@@ -1,0 +1,117 @@
+package com.guangge.Interview.orchestration;
+
+import org.junit.jupiter.api.Test;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
+
+import com.guangge.Interview.analysis.EvaluationResultValidator;
+import com.guangge.Interview.coding.CodeJudgeService;
+import com.guangge.Interview.coding.CodeQuestionEntity;
+import com.guangge.Interview.coding.CodeQuestionRepository;
+import com.guangge.Interview.coding.CodingSessionEntity;
+import com.guangge.Interview.coding.CodingSessionRepository;
+import com.guangge.Interview.practice.repository.PracticeSessionRepository;
+import com.guangge.Interview.practice.service.PracticeQuestionCatalog;
+import com.guangge.Interview.quota.ModelCallGuard;
+import com.guangge.Interview.quota.ModelLease;
+import com.guangge.Interview.resume.ResumeEntity;
+import com.guangge.Interview.resume.ResumeLibraryRepository;
+import org.mockito.Mockito;
+
+import java.time.Instant;
+import java.util.Optional;
+import java.util.UUID;import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+class JavaMcpToolServiceTest {
+
+    @Test
+    void questionStemIsLimitedTo300Characters() {
+        String clipped = JavaMcpToolService.truncate("题".repeat(350), 300);
+
+        assertEquals(300, clipped.length());
+        assertTrue(clipped.endsWith("…"));
+    }
+
+    @Test
+    void resumeChunkIsLimitedTo600Characters() {
+        String clipped = JavaMcpToolService.truncate("历".repeat(700), 600);
+
+        assertEquals(600, clipped.length());
+        assertTrue(clipped.endsWith("…"));
+    }
+
+    @Test
+    void slowToolReturnsGatewayTimeout() {
+        JavaMcpToolService service = new JavaMcpToolService(
+                null, null, null, null, null, null, null, null, 4200, 500);
+        ResponseStatusException exception = assertThrows(ResponseStatusException.class,
+                () -> service.withTimeout(() -> {
+                    Thread.sleep(2000);
+                    return "late";
+                }));
+
+        assertEquals(HttpStatus.GATEWAY_TIMEOUT, exception.getStatusCode());
+    }
+
+    @Test
+    void questionPointsAreLimitedToThree() {
+        List<String> points = JavaMcpToolService.extractPoints(
+                "第一点需要足够长；第二点需要足够长；第三点需要足够长；第四点需要足够长");
+
+        assertEquals(3, points.size());
+        assertFalse(points.get(0).contains("第二点"));
+    }
+
+    @Test
+    void resumeSearchOnlyUsesOwnerScopedRepositoryLookup() {
+        ResumeLibraryRepository resumes = Mockito.mock(ResumeLibraryRepository.class);
+        ResumeEntity resume = new ResumeEntity();
+        resume.setTitle("resume.pdf");
+        resume.setFileName("resume.pdf");
+        resume.setRawText("负责高并发订单系统；使用唯一键与状态机保证幂等");
+        Mockito.when(resumes.findAllByOwnerIdOrderByUpdatedAtDesc("owner-a"))
+                .thenReturn(List.of(resume));
+        JavaMcpToolService service = new JavaMcpToolService(
+                null, null, null, null, null, resumes, null, null, 4200, 500);
+
+        var result = service.searchResumeChunks("owner-a", "resume.pdf", "幂等", 3);
+
+        assertEquals(1, ((List<?>) result.get("chunks")).size());
+        Mockito.verify(resumes).findAllByOwnerIdOrderByUpdatedAtDesc("owner-a");
+        Mockito.verify(resumes, Mockito.never()).findAllByOwnerIdOrderByUpdatedAtDesc("owner-b");
+    }
+
+    @Test
+    void judgeLeaseDenialPreventsSandboxExecution() {
+        CodingSessionRepository sessions = Mockito.mock(CodingSessionRepository.class);
+        CodeQuestionRepository questions = Mockito.mock(CodeQuestionRepository.class);
+        CodeJudgeService judge = Mockito.mock(CodeJudgeService.class);
+        ModelCallGuard guard = Mockito.mock(ModelCallGuard.class);
+        ModelLease denied = new ModelLease(false, 1, 1, 1, 0, Instant.now(), "额度已用尽", null);
+        Mockito.when(guard.tryAcquire("owner-a", "MCP代码判题")).thenReturn(denied);
+        UUID sessionId = UUID.randomUUID();
+        UUID questionId = UUID.randomUUID();
+        CodingSessionEntity session = new CodingSessionEntity();
+        session.setId(sessionId);
+        CodeQuestionEntity question = new CodeQuestionEntity();
+        question.setId(questionId);
+        question.setSessionId(sessionId);
+        Mockito.when(sessions.findByIdAndOwnerId(sessionId, "owner-a")).thenReturn(Optional.of(session));
+        Mockito.when(questions.findById(questionId)).thenReturn(Optional.of(question));
+        JavaMcpToolService service = new JavaMcpToolService(
+                null, null, sessions, questions, judge, null, null, guard, 4200, 500);
+
+        var exception = assertThrows(ResponseStatusException.class,
+                () -> service.runCodeJudge("owner-a", sessionId.toString(), questionId.toString(),
+                        null, "class Main {}", false));
+
+        assertEquals(HttpStatus.TOO_MANY_REQUESTS, exception.getStatusCode());
+        Mockito.verifyNoInteractions(judge);
+    }}
+
+

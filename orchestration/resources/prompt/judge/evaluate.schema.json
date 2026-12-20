@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["overallScore", "scores", "delivery", "improvementSuggestions", "sampleAnswer", "evidence"],
+  "properties": {
+    "overallScore": {"type": "number", "minimum": 0, "maximum": 100},
+    "scores": {"$ref": "#/$defs/scores"},
+    "delivery": {"$ref": "#/$defs/delivery"},
+    "improvementSuggestions": {"type": "array", "minItems": 1, "maxItems": 8, "items": {"type": "string"}},
+    "sampleAnswer": {"type": "string", "minLength": 1, "maxLength": 4000},
+    "evidence": {"type": "array", "maxItems": 8, "items": {"$ref": "#/$defs/evidence"}}
+  },
+  "$defs": {
+    "scores": {
+      "type": "object", "additionalProperties": false,
+      "required": ["relevance", "completeness", "professionalism", "starStructure", "logic"],
+      "properties": {
+        "relevance": {"type": "number", "minimum": 0, "maximum": 100},
+        "completeness": {"type": "number", "minimum": 0, "maximum": 100},
+        "professionalism": {"type": "number", "minimum": 0, "maximum": 100},
+        "starStructure": {"type": "number", "minimum": 0, "maximum": 100},
+        "logic": {"type": "number", "minimum": 0, "maximum": 100}
+      }
+    },
+    "delivery": {
+      "type": "object", "additionalProperties": false,
+      "required": ["speechRateCharactersPerMinute", "pauseCount", "totalPauseSeconds", "fillerWordCount"],
+      "properties": {
+        "speechRateCharactersPerMinute": {"type": "number", "minimum": 0},
+        "pauseCount": {"type": "integer", "minimum": 0},
+        "totalPauseSeconds": {"type": "number", "minimum": 0},
+        "fillerWordCount": {"type": "integer", "minimum": 0}
+      }
+    },
+    "evidence": {
+      "type": "object", "additionalProperties": false,
+      "required": ["dimension", "quote", "startSeconds", "endSeconds"],
+      "properties": {
+        "dimension": {"type": "string", "minLength": 1, "maxLength": 32},
+        "quote": {"type": "string", "maxLength": 500},
+        "startSeconds": {"type": "number", "minimum": 0},
+        "endSeconds": {"type": "number", "minimum": 0}
+      }
+    }
+  }
+}

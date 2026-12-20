@@ -389,7 +389,8 @@ public class AnalysisJobService {
                         answer.getQuestionId(),
                         questionText(session, answer.getQuestionId()),
                         spoken,
-                        answer.getDurationSeconds());
+                        answer.getDurationSeconds(),
+                        session.getOwnerId(), session.getId().toString(), answer.getId().toString());
                 EvaluationOutcome outcome = withTimeout("内容评分",
                         () -> evaluationProvider.evaluate(request));
                 EvaluationProvenance provenance = evaluationProvider.provenance();

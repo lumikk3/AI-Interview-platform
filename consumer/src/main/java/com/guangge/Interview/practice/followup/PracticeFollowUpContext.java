@@ -1,39 +1,50 @@
 package com.guangge.Interview.practice.followup;
 
-import java.util.ArrayList;
 import java.util.List;
 
 /**
  * 一次"要不要追问"的判断需要的全部上下文。
  *
- * 不只是当前的回答：连续追问要看得到前几轮问过什么、答了什么，
- * 否则第二次追问只会换个说法重复第一句，越问越水。
+ * ownerId / sessionId / answerId / resumeName 是灰度迁移到 Python 后的边界字段：
+ * Python 只拿这一轮做决策，不把会话、题目或报告复制成第二套业务状态。
  */
 public record PracticeFollowUpContext(
         String role,
         String jobDescription,
         String rootQuestion,
         List<Turn> turns,
-        int round) {
+        int round,
+        String ownerId,
+        String sessionId,
+        String answerId,
+        String resumeName) {
+
+    public PracticeFollowUpContext(String role, String jobDescription, String rootQuestion,
+                                   List<Turn> turns, int round) {
+        this(role, jobDescription, rootQuestion, turns, round, null, null, null, null);
+    }
+
+    public PracticeFollowUpContext(String role, String jobDescription, String rootQuestion,
+                                   List<Turn> turns, int round, String sessionId,
+                                   String answerId, String resumeName) {
+        this(role, jobDescription, rootQuestion, turns, round, null, sessionId, answerId, resumeName);
+    }
 
     /** 一轮问答：问题 + 候选人的回答（语音转写，可能为空）。 */
     public record Turn(String question, String answer) { }
 
-    /**
-     * 渲染成提示词里的"到目前为止这一题的问答"。
-     *
-     * 放在这里而不是 provider 里：它是纯字符串拼装，单测不需要起 Spring 就能钉住格式。
-     */
     public String renderTurns() {
         if (turns == null || turns.isEmpty()) return "（还没有可参考的问答）";
-        List<String> lines = new ArrayList<>();
+        StringBuilder rendered = new StringBuilder();
         for (int index = 0; index < turns.size(); index++) {
             Turn turn = turns.get(index);
-            String label = index == 0 ? "原题" : "第 " + index + " 次追问";
-            lines.add("%d. [%s] 问：%s".formatted(index + 1, label, blank(turn.question())));
-            lines.add("   答：%s".formatted(blank(turn.answer())));
+            String label = index == 0 ? "[原题]" : "[第 " + index + " 次追问]";
+            if (!rendered.isEmpty()) rendered.append('\n');
+            rendered.append(label).append('\n')
+                    .append("问：").append(blank(turn.question())).append('\n')
+                    .append("答：").append(blank(turn.answer()));
         }
-        return String.join("\n", lines);
+        return rendered.toString();
     }
 
     private static String blank(String value) {

@@ -54,3 +54,11 @@ dist/
 /web-dev.err.log
 /web/vite-local.out.log
 /web/vite-local.err.log
+orchestration/.venv/
+orchestration/.pytest_cache/
+orchestration/**/__pycache__/
+orchestration/.env
+*.log
+
+### 本地 Spring 配置元数据运行产物 ###
+/META-INF/

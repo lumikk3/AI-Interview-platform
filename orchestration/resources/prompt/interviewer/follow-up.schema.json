@@ -1,0 +1,10 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["followUp", "reason"],
+  "properties": {
+    "followUp": {"type": ["string", "null"], "maxLength": 60},
+    "reason": {"type": ["string", "null"], "maxLength": 200}
+  }
+}

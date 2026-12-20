@@ -1,0 +1,22 @@
+{
+  "required": [
+    "role",
+    "jobDescription",
+    "rootQuestion",
+    "round"
+  ],
+  "optional": [
+    "resumeName",
+    "turns_text",
+    "retrieval_text"
+  ],
+  "types": {
+    "role": "string",
+    "jobDescription": "string",
+    "rootQuestion": "string",
+    "round": "integer",
+    "resumeName": "string|null",
+    "turns_text": "string",
+    "retrieval_text": "string"
+  }
+}

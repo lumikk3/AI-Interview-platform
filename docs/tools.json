@@ -1,0 +1,44 @@
+{
+  "version": "v1",
+  "transport": {
+    "development": "stdio",
+    "container": "sse"
+  },
+  "timeoutsMs": {
+    "javaToPython": 5000,
+    "pythonDecision": 3500,
+    "pythonLlm": 3000,
+    "pythonMcpTool": 1500,
+    "javaTool": 1500
+  },
+  "tools": {
+    "search_question_bank": {
+      "description": "检索 Java 题库，返回最多 5 条；题干不超过 300 字，每条要点不超过 3 条。",
+      "parameters": {
+        "ownerId": {"type": "string", "required": true},
+        "query": {"type": "string", "required": true},
+        "limit": {"type": "integer", "required": false, "default": 5, "maximum": 5}
+      }
+    },
+    "run_code_judge": {
+      "description": "执行 Java 沙箱判题；唯一有副作用的工具，必须沙箱租约 + 硬超时。",
+      "parameters": {
+        "ownerId": {"type": "string", "required": true},
+        "sessionId": {"type": "string", "required": true},
+        "questionId": {"type": "string", "required": true},
+        "language": {"type": "string", "required": true},
+        "source": {"type": "string", "required": true, "maximumLength": 20000},
+        "visibleOnly": {"type": "boolean", "required": false, "default": false}
+      }
+    },
+    "search_resume_chunks": {
+      "description": "按 owner 检索 Java 简历片段，最多返回 3 段，每段不超过 600 字。",
+      "parameters": {
+        "ownerId": {"type": "string", "required": true},
+        "resumeName": {"type": "string", "required": true},
+        "query": {"type": "string", "required": true},
+        "limit": {"type": "integer", "required": false, "default": 3, "maximum": 3}
+      }
+    }
+  }
+}

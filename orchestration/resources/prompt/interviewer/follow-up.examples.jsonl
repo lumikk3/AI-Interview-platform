@@ -1,0 +1,4 @@
+{"input":{"role":"后端工程师","jobDescription":"负责高并发服务","rootQuestion":"介绍一次性能优化","turns":[{"question":"介绍一次性能优化","answer":"通过连接池和缓存把P99从800ms降到120ms"}],"round":0},"output":{"followUp":"这个120ms是在多大并发下测得的？","reason":"缺少数据条件，补充可验证证据"}}
+{"input":{"role":"Java工程师","jobDescription":"Spring Boot","rootQuestion":"讲一次排障","turns":[{"question":"讲一次排障","answer":"线上GC频繁，我抓取堆栈并调整了缓存对象生命周期，Full GC从每天5次降到0次"}],"round":1},"output":{"followUp":null,"reason":"已有动作和结果，信息完整"}}
+{"input":{"role":"前端工程师","jobDescription":"Vue","rootQuestion":"讲一次重构","turns":[{"question":"讲一次重构","answer":"把组件拆成状态、视图和数据访问三层"}],"round":0},"output":{"followUp":"拆分后哪一项可量化指标改善了？","reason":"缺少重构结果"}}
+{"input":{"role":"后端工程师","jobDescription":"Java","rootQuestion":"讲一次并发问题","turns":[{"question":"讲一次并发问题","answer":"不知道"}],"round":0},"error":"反例：不得对无信息回答硬造追问"}

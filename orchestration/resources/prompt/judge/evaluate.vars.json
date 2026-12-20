@@ -1,0 +1,22 @@
+{
+  "required": [
+    "role",
+    "jobDescription",
+    "questionId",
+    "questionText",
+    "transcript",
+    "durationSeconds"
+  ],
+  "types": {
+    "role": "string",
+    "jobDescription": "string",
+    "questionId": "string",
+    "questionText": "string",
+    "transcript": "string",
+    "durationSeconds": "integer|null",
+    "retrieval_text": "string"
+  },
+  "optional": [
+    "retrieval_text"
+  ]
+}

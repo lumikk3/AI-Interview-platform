@@ -67,7 +67,7 @@ services:
       MEDIA_PROVIDER: local
       MEDIA_STORAGE_DIR: /app/data/media
       PRACTICE_FLYWAY_ENABLED: "true"
-      # 没配 Key 也能起来：出题回退内置题库、语音降级为字幕（见 README 的演示模式）
+      # 真实模型能力必须显式提供有效 Ali_API_KEY；这里不伪造可用的模型凭证。
       Ali_API_KEY: ${Ali_API_KEY:-}
       AUTH_TOKEN_SECRET: ${AUTH_TOKEN_SECRET:-change-this-in-docker}
       PRACTICE_AGENT_ENABLED: ${PRACTICE_AGENT_ENABLED:-true}
@@ -75,6 +75,11 @@ services:
       PRACTICE_AGENT_LEASE_SECONDS: ${PRACTICE_AGENT_LEASE_SECONDS:-120}
       PRACTICE_AGENT_HEARTBEAT_INTERVAL_MS: ${PRACTICE_AGENT_HEARTBEAT_INTERVAL_MS:-30000}
       PRACTICE_AGENT_MAX_ATTEMPTS: ${PRACTICE_AGENT_MAX_ATTEMPTS:-3}
+      # full profile 默认开启灰度与 Java MCP；显式设为 false 即回到原 Spring AI provider。
+      PRACTICE_MCP_ENABLED: ${PRACTICE_MCP_ENABLED:-true}
+      PRACTICE_MCP_PROTOCOL: SSE
+      PRACTICE_ORCHESTRATOR_ENABLED: ${PRACTICE_ORCHESTRATOR_ENABLED:-true}
+      PRACTICE_ORCHESTRATOR_URL: http://orchestrator:8090
       QUOTA_MODEL_ENABLED: ${QUOTA_MODEL_ENABLED:-true}
       QUOTA_MODEL_DAILY_LIMIT: ${QUOTA_MODEL_DAILY_LIMIT:-20}
       QUOTA_MODEL_MAX_CONCURRENT: ${QUOTA_MODEL_MAX_CONCURRENT:-3}
@@ -96,6 +101,39 @@ services:
       retries: 5
     volumes:
       - app-media:/app/data/media
+
+  # Python 只承载 follow_up / evaluate 两个决策节点，不保存业务事实。
+  # MCP server 仍在 backend（Java），Python 通过容器内 SSE 调用。
+  orchestrator:
+    build:
+      context: ./orchestration
+      dockerfile: Dockerfile
+    image: light-interview-orchestrator:local
+    container_name: light-interview-orchestrator
+    profiles: ["full"]
+    depends_on:
+      backend:
+        condition: service_healthy
+    environment:
+      PYTHON_ORCHESTRATOR_HOST: 0.0.0.0
+      PYTHON_ORCHESTRATOR_PORT: 8090
+      PYTHON_LLM_BASE_URL: ${Ali_BASE_URL:-}
+      PYTHON_LLM_API_KEY: ${Ali_API_KEY:-}
+      PYTHON_LLM_MODEL: ${PYTHON_LLM_MODEL:-qwen-plus}
+      PYTHON_LLM_TIMEOUT_SECONDS: 3
+      PYTHON_MCP_TRANSPORT: sse
+      PYTHON_MCP_SERVER_URL: http://backend:8088/sse
+      PYTHON_MCP_TOOL_TIMEOUT_SECONDS: 1.5
+      PYTHON_CHECKPOINTER: memory
+      PYTHON_LOG_LEVEL: INFO
+    ports:
+      - "${BIND_HOST:-127.0.0.1}:${ORCHESTRATOR_PORT:-8090}:8090"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8090/health')"]
+      interval: 15s
+      timeout: 5s
+      start_period: 10s
+      retries: 5
 
   web:
     build:
