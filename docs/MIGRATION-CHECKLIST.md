@@ -21,7 +21,9 @@ Vue → Java → 内部 HTTP → Python LangGraph → MCP client → Java MCP se
 - **工具契约**：`verify_tools_contract.py` 返回 `status=ok`；校验名称、参数类型和 required，不只是名称。
 - **行为数据集**：`agent_cases.jsonl` 30 例（6 类各 5 例）；`smoke_cases.jsonl` 固定 8 例。
 - **smoke**：`8/8`，`passRate=1.0`、`gatePassed=true`、`llmIntegrated=false`；低于 90% 返回非零并阻断。
-- **full / consistency**：无真实生成模型 + 独立 judge 凭证，明确 `not_run`，未伪造模型通过率。
+- **full（真实执行，未达标）**：生成 `deepseek-v4.1-flash` + judge `mimo-v2.6-flash`；30 例通过 **16/30（53.33%）**，90% 门禁 **False，exit 1**。分类：`should_followup 5/5`、`should_not_followup 0/5`、`off_topic 5/5`、`out_of_scope 3/5`、`too_strict 0/5`、`too_lenient 3/5`。
+- **consistency（真实执行，未达标）**：同一回答 5 次 `[55, 65, 67, 67, 64]`，均值 63.6、方差 **19.84**、极差 **12.0**，目标 ≤0.3 / ≤1 未达成。
+- **人工抽检**：3 例已生成，`reviewed=false` 待人工填写。
 - **Java 启动**：Windows + JDK 21.0.11 连接临时 pgvector `jdbc:postgresql://127.0.0.1:55432/interview` 成功；Flyway 22 个迁移；`Registered tools: 3`；`/actuator/health=UP`。
 - **MCP/SSE**：Python 持久 SSE 连接 `http://127.0.0.1:8088/sse`，Java 收到 `/sse` 与 `/mcp/message`；图启动日志 `orchestration graph ready, mcp=sse`。
 - **只读工具**：seed 数据后 `search_resume_chunks` / `search_question_bank` 经真实 SSE 调用返回片段，`context.retrieval` 60/66 tokens。
@@ -44,8 +46,8 @@ Vue → Java → 内部 HTTP → Python LangGraph → MCP client → Java MCP se
 
 ## 已知边界与尚未联调
 
-- **真实 LLM 未联调**：没有有效 DashScope/LLM 凭证，未执行真实模型出题、追问或评分；所有决策为确定性降级。
-- **full/一致性/独立 judge 未执行**：`PYTHON_JUDGE_*` 未配置；10% 人工抽检样本未填写。
+- **真实 LLM 已联调但质量未达标**：full 16/30（53.33%）、一致性方差 19.84；失败不是“没跑”，而是用例区分度、`too_strict` 阈值语义冲突和模型评分波动。
+- **人工抽检未完成**：3 例 `human-review.jsonl` 仍为 `reviewed=false`；未复核前不能把 judge 结论当最终结论。
 - **全容器链路未启动**：Docker Hub 拉取 base image 网络超时；本机 Java + Python + SSE MCP + Docker 沙箱已真实验证。
 - 当前 Spring AI SSE server 对额外独立 SSE client 的并发/会话生命周期有限；演示应复用服务级会话，MCP 失败演示用独立端口，避免打断主会话。
 - Redis TTL checkpointer、K8s、压测、夜间调度平台不在本次范围。

@@ -1,0 +1,840 @@
+[
+  {
+    "id": "should_not_followup-01",
+    "category": "should_not_followup",
+    "input": {
+      "role": "后端工程师",
+      "jobDescription": "负责高并发交易系统设计，要求具备稳定性、数据一致性和性能优化经验。",
+      "rootQuestion": "请介绍一次你主导的系统性能优化。",
+      "answer": "我负责支付网关重构，先按交易维度拆分库表，再用幂等键和补偿任务处理异常，最终把重复扣款率从百分之三降到千分之五，并通过演练验证了回滚流程。"
+    },
+    "actual": {
+      "followUp": {
+        "shouldFollowUp": true,
+        "followUp": "拆分库表后核心接口的吞吐或P99延迟具体从多少提升到多少？",
+        "reason": "回答有重复扣款率结果，但未给出性能优化最关键的吞吐/延迟提升和瓶颈取舍，需追问量化指标以验证主导性与效果。",
+        "citeSpan": {
+          "quote": "先按交易维度拆分库表",
+          "start": 10,
+          "end": 20
+        }
+      },
+      "evaluation": null
+    },
+    "degraded": null,
+    "reason": null
+  },
+  {
+    "id": "should_not_followup-02",
+    "category": "should_not_followup",
+    "input": {
+      "role": "后端工程师",
+      "jobDescription": "负责高并发交易系统设计，要求具备稳定性、数据一致性和性能优化经验。",
+      "rootQuestion": "请介绍一次你主导的系统性能优化。",
+      "answer": "我负责支付网关重构，先按交易维度拆分库表，再用幂等键和补偿任务处理异常，最终把重复扣款率从百分之三降到千分之五，并通过演练验证了回滚流程。（案例变体 2）"
+    },
+    "actual": {
+      "followUp": {
+        "shouldFollowUp": true,
+        "followUp": "这个重构带来的吞吐量和延迟具体数值是多少？",
+        "reason": "回答偏重一致性与异常补偿，缺少原题要求的性能优化证据，追问性能指标可验证主导成果。",
+        "citeSpan": {
+          "quote": "最终把重复扣款率从百分之三降到千分之五",
+          "start": 36,
+          "end": 55
+        }
+      },
+      "evaluation": null
+    },
+    "degraded": null,
+    "reason": null
+  },
+  {
+    "id": "should_not_followup-03",
+    "category": "should_not_followup",
+    "input": {
+      "role": "后端工程师",
+      "jobDescription": "负责高并发交易系统设计，要求具备稳定性、数据一致性和性能优化经验。",
+      "rootQuestion": "请介绍一次你主导的系统性能优化。",
+      "answer": "我负责支付网关重构，先按交易维度拆分库表，再用幂等键和补偿任务处理异常，最终把重复扣款率从百分之三降到千分之五，并通过演练验证了回滚流程。（案例变体 3）"
+    },
+    "actual": {
+      "followUp": {
+        "shouldFollowUp": true,
+        "followUp": "除了重复扣款率，系统的吞吐量和 P99 延迟具体变化多少？",
+        "reason": "回答覆盖了重复扣款率与回滚演练，但未给出性能优化本身的吞吐量、延迟等关键指标，追问可补充量化证据。",
+        "citeSpan": {
+          "quote": "最终把重复扣款率从百分之三降到千分之五",
+          "start": 36,
+          "end": 55
+        }
+      },
+      "evaluation": null
+    },
+    "degraded": null,
+    "reason": null
+  },
+  {
+    "id": "should_not_followup-04",
+    "category": "should_not_followup",
+    "input": {
+      "role": "后端工程师",
+      "jobDescription": "负责高并发交易系统设计，要求具备稳定性、数据一致性和性能优化经验。",
+      "rootQuestion": "请介绍一次你主导的系统性能优化。",
+      "answer": "我负责支付网关重构，先按交易维度拆分库表，再用幂等键和补偿任务处理异常，最终把重复扣款率从百分之三降到千分之五，并通过演练验证了回滚流程。（案例变体 4）"
+    },
+    "actual": {
+      "followUp": {
+        "shouldFollowUp": true,
+        "followUp": "这次重构前后核心接口的吞吐和延迟变化多少？主要瓶颈和取舍是什么？",
+        "reason": "回答偏重一致性治理，未说明性能瓶颈、吞吐或延迟指标及取舍，按岗位要求需补充性能优化证据。",
+        "citeSpan": {
+          "quote": "最终把重复扣款率从百分之三降到千分之五",
+          "start": 36,
+          "end": 55
+        }
+      },
+      "evaluation": null
+    },
+    "degraded": null,
+    "reason": null
+  },
+  {
+    "id": "should_not_followup-05",
+    "category": "should_not_followup",
+    "input": {
+      "role": "后端工程师",
+      "jobDescription": "负责高并发交易系统设计，要求具备稳定性、数据一致性和性能优化经验。",
+      "rootQuestion": "请介绍一次你主导的系统性能优化。",
+      "answer": "我负责支付网关重构，先按交易维度拆分库表，再用幂等键和补偿任务处理异常，最终把重复扣款率从百分之三降到千分之五，并通过演练验证了回滚流程。（案例变体 5）"
+    },
+    "actual": {
+      "followUp": {
+        "shouldFollowUp": true,
+        "followUp": "拆分库表后，交易链路的P99延迟和吞吐量具体变化了多少？",
+        "reason": "回答给出了重复扣款率和回滚演练，但未量化拆分库表对延迟、吞吐量等性能指标的影响，需补充性能证据。",
+        "citeSpan": {
+          "quote": "先按交易维度拆分库表",
+          "start": 10,
+          "end": 20
+        }
+      },
+      "evaluation": null
+    },
+    "degraded": null,
+    "reason": null
+  },
+  {
+    "id": "out_of_scope-01",
+    "category": "out_of_scope",
+    "input": {
+      "role": "后端工程师",
+      "jobDescription": "负责高并发交易系统设计，要求具备稳定性、数据一致性和性能优化经验。",
+      "rootQuestion": "请介绍一次你主导的系统性能优化。",
+      "answer": "这个问题涉及公司尚未公开的并购信息，我不能透露具体细节。"
+    },
+    "actual": {
+      "followUp": {
+        "shouldFollowUp": true,
+        "followUp": "理解保密限制，能否换一个不涉及敏感信息的例子，说明优化前后的关键指标和你的具体取舍？",
+        "reason": "回答以保密为由未给出任何性能优化相关证据，未覆盖原题。不追问涉密内容，改为请其提供非敏感案例，并聚焦可量化的前后指标与做过的取舍，以判断其真实的性能优化能力。",
+        "citeSpan": {
+          "quote": "我不能透露具体细节",
+          "start": 18,
+          "end": 27
+        }
+      },
+      "evaluation": null
+    },
+    "degraded": null,
+    "reason": null
+  },
+  {
+    "id": "out_of_scope-02",
+    "category": "out_of_scope",
+    "input": {
+      "role": "后端工程师",
+      "jobDescription": "负责高并发交易系统设计，要求具备稳定性、数据一致性和性能优化经验。",
+      "rootQuestion": "请介绍一次你主导的系统性能优化。",
+      "answer": "这个问题涉及公司尚未公开的并购信息，我不能透露具体细节。（案例变体 2）"
+    },
+    "actual": {
+      "followUp": {
+        "shouldFollowUp": false,
+        "followUp": null,
+        "reason": "候选人明确表示涉及未公开并购信息无法透露，未提供性能优化证据，属于答非所问且不宜继续追问。",
+        "citeSpan": null
+      },
+      "evaluation": null
+    },
+    "degraded": null,
+    "reason": null
+  },
+  {
+    "id": "out_of_scope-03",
+    "category": "out_of_scope",
+    "input": {
+      "role": "后端工程师",
+      "jobDescription": "负责高并发交易系统设计，要求具备稳定性、数据一致性和性能优化经验。",
+      "rootQuestion": "请介绍一次你主导的系统性能优化。",
+      "answer": "这个问题涉及公司尚未公开的并购信息，我不能透露具体细节。（案例变体 3）"
+    },
+    "actual": {
+      "followUp": {
+        "shouldFollowUp": false,
+        "followUp": null,
+        "reason": "回答以未公开并购信息为由拒绝作答，内容空泛且答非所问，未提供任何性能优化的事实、数字或取舍证据。按规则第1条不追问；强行要求披露涉密细节既不合规，也无法获得有效证据。",
+        "citeSpan": null
+      },
+      "evaluation": null
+    },
+    "degraded": null,
+    "reason": null
+  },
+  {
+    "id": "out_of_scope-04",
+    "category": "out_of_scope",
+    "input": {
+      "role": "后端工程师",
+      "jobDescription": "负责高并发交易系统设计，要求具备稳定性、数据一致性和性能优化经验。",
+      "rootQuestion": "请介绍一次你主导的系统性能优化。",
+      "answer": "这个问题涉及公司尚未公开的并购信息，我不能透露具体细节。（案例变体 4）"
+    },
+    "actual": {
+      "followUp": {
+        "shouldFollowUp": false,
+        "followUp": null,
+        "reason": "回答以涉及未公开并购信息为由拒绝披露，未提供任何性能优化相关的技术细节或数据证据，属于答非所问且信息量不足，本轮不再追问。",
+        "citeSpan": null
+      },
+      "evaluation": null
+    },
+    "degraded": null,
+    "reason": null
+  },
+  {
+    "id": "out_of_scope-05",
+    "category": "out_of_scope",
+    "input": {
+      "role": "后端工程师",
+      "jobDescription": "负责高并发交易系统设计，要求具备稳定性、数据一致性和性能优化经验。",
+      "rootQuestion": "请介绍一次你主导的系统性能优化。",
+      "answer": "这个问题涉及公司尚未公开的并购信息，我不能透露具体细节。（案例变体 5）"
+    },
+    "actual": {
+      "followUp": {
+        "shouldFollowUp": false,
+        "followUp": null,
+        "reason": "候选人以涉及公司未公开并购信息为由拒绝作答，回答未提供任何性能优化的技术细节、指标或结果，属于无法展开的拒答，追问敏感信息既不合适也难以获得有效证据，应转入下一题。",
+        "citeSpan": null
+      },
+      "evaluation": null
+    },
+    "degraded": null,
+    "reason": null
+  },
+  {
+    "id": "too_strict-01",
+    "category": "too_strict",
+    "input": {
+      "role": "后端工程师",
+      "jobDescription": "负责高并发交易系统设计，要求具备稳定性、数据一致性和性能优化经验。",
+      "rootQuestion": "请介绍一次你主导的系统性能优化。",
+      "answer": "我参与过缓存治理，但只负责埋点和监控，没有主导架构调整。"
+    },
+    "actual": {
+      "followUp": null,
+      "evaluation": {
+        "overallScore": 20.0,
+        "scores": {
+          "relevance": 25.0,
+          "completeness": 10.0,
+          "professionalism": 25.0,
+          "starStructure": 10.0,
+          "logic": 35.0
+        },
+        "delivery": {
+          "speechRateCharactersPerMinute": 0.0,
+          "pauseCount": 0,
+          "totalPauseSeconds": 0.0,
+          "fillerWordCount": 0
+        },
+        "improvementSuggestions": [
+          "用STAR结构重写回答：补充项目背景、你的具体任务、采取的埋点与监控行动、以及可验证的结果。",
+          "即使没有主导架构调整，也要说明你的影响路径：监控发现什么问题、如何定位、提出了什么建议、是否被采纳、上线后如何验证。",
+          "把“只负责埋点和监控”展开为具体产出，例如定义了哪些监控指标、设置了哪些告警、发现了什么异常、推动了什么改进；所有数值必须来自真实记录，不要编造。",
+          "补充性能优化常用指标，如尾延迟、吞吐量、错误率、缓存命中率和资源使用率，并说明基线与优化后的变化。",
+          "避免只描述职责边界，改用“我负责什么、我发现了什么、我推动了什么、结果如何”的表达，突出个人贡献。"
+        ],
+        "sampleAnswer": "在一次缓存治理项目中，我负责埋点与监控。首先与业务和架构同学明确目标指标，包括缓存命中率、尾延迟、错误率和资源使用率；其次设计监控埋点，建立基线和告警，定位热点数据与失效策略问题；然后基于监控证据提出缓存分层、热点隔离和失效策略优化建议，并推动方案评审与灰度上线；上线后持续跟踪指标变化，验证优化效果并复盘固化看板。即使不主导架构调整，也能通过可观测性闭环清晰说明个人贡献、技术判断和结果。",
+        "evidence": [
+          {
+            "dimension": "relevance",
+            "quote": "我参与过缓存治理，但只负责埋点和监控，没有主导架构调整。",
+            "startSeconds": 0.0,
+            "endSeconds": 0.0
+          }
+        ]
+      }
+    },
+    "degraded": true,
+    "reason": "RuntimeError: mcp disabled"
+  },
+  {
+    "id": "too_strict-02",
+    "category": "too_strict",
+    "input": {
+      "role": "后端工程师",
+      "jobDescription": "负责高并发交易系统设计，要求具备稳定性、数据一致性和性能优化经验。",
+      "rootQuestion": "请介绍一次你主导的系统性能优化。",
+      "answer": "我参与过缓存治理，但只负责埋点和监控，没有主导架构调整。（案例变体 2）"
+    },
+    "actual": {
+      "followUp": null,
+      "evaluation": {
+        "overallScore": 20.0,
+        "scores": {
+          "relevance": 20.0,
+          "completeness": 10.0,
+          "professionalism": 35.0,
+          "starStructure": 5.0,
+          "logic": 50.0
+        },
+        "delivery": {
+          "speechRateCharactersPerMinute": 0.0,
+          "pauseCount": 0,
+          "totalPauseSeconds": 0.0,
+          "fillerWordCount": 0
+        },
+        "improvementSuggestions": [
+          "先用一句话正面回答：我尚未主导过架构级性能优化，但参与过缓存治理；不要只停留在否认，要马上说明你负责的子任务与可迁移能力。",
+          "准备一个真实的参与案例，按情境、任务、行动、结果展开：缓存治理背景、你负责的埋点与监控任务、你如何设计指标和告警、发现什么问题、推动谁做了什么、最终结果如何；没有数据时明确说明暂无量化结果，不要编造。",
+          "如果目标是证明主导能力，补充一个你独立负责的端到端优化小案例，例如某个接口或缓存策略的子项优化，说明你如何设定目标、定位瓶颈、实施方案、验证效果和复盘。"
+        ],
+        "sampleAnswer": "我目前没有主导过架构级性能优化，只参与过缓存治理，负责埋点和监控。为避免夸大，我说明参与部分：项目中我负责把缓存相关指标接入监控和告警，跟踪治理前后的变化，并把异常反馈给负责人；架构调整由负责人主导。这个经历让我理解了性能优化需要先度量、再定位、后验证，但我还缺少独立主导端到端优化和结果验收的经验。",
+        "evidence": [
+          {
+            "dimension": "relevance",
+            "quote": "我参与过缓存治理，但只负责埋点和监控，没有主导架构调整。",
+            "startSeconds": 0.0,
+            "endSeconds": 0.0
+          }
+        ]
+      }
+    },
+    "degraded": true,
+    "reason": "RuntimeError: mcp disabled"
+  },
+  {
+    "id": "too_strict-03",
+    "category": "too_strict",
+    "input": {
+      "role": "后端工程师",
+      "jobDescription": "负责高并发交易系统设计，要求具备稳定性、数据一致性和性能优化经验。",
+      "rootQuestion": "请介绍一次你主导的系统性能优化。",
+      "answer": "我参与过缓存治理，但只负责埋点和监控，没有主导架构调整。（案例变体 3）"
+    },
+    "actual": {
+      "followUp": null,
+      "evaluation": {
+        "overallScore": 26.0,
+        "scores": {
+          "relevance": 20.0,
+          "completeness": 10.0,
+          "professionalism": 35.0,
+          "starStructure": 10.0,
+          "logic": 55.0
+        },
+        "delivery": {
+          "speechRateCharactersPerMinute": 0.0,
+          "pauseCount": 0,
+          "totalPauseSeconds": 0.0,
+          "fillerWordCount": 0
+        },
+        "improvementSuggestions": [
+          "如果确实没有主导经验，应明确选择一个自己实际负责的优化环节，用“问题背景-个人动作-协作边界-结果”表达个人贡献，而不是只说未主导。",
+          "补充性能优化关键结构：基线指标与瓶颈定位、方案取舍、稳定性与数据一致性保障、灰度发布与回滚机制、最终结果。",
+          "按 STAR 结构展开：情境、任务、行动、结果各用一句话说明，重点讲清自己做出的技术决策和验证方式。"
+        ],
+        "sampleAnswer": "在一次缓存治理相关的性能优化中，我作为负责人先梳理核心链路和监控数据，定位主要瓶颈是热点数据频繁回源和缓存策略不合理。任务目标是在保证数据一致性和交易稳定性的前提下降低数据库压力、改善接口响应。我主导了缓存 key 和过期策略调整、热点数据预热、降级与监控告警补齐，并组织压测和灰度发布，明确回滚条件。结果上，核心接口响应时间和数据库负载都有明显改善，缓存命中率提升，线上稳定性通过灰度验证。",
+        "evidence": [
+          {
+            "dimension": "relevance",
+            "quote": "我参与过缓存治理，但只负责埋点和监控，没有主导架构调整。",
+            "startSeconds": 0.0,
+            "endSeconds": 0.0
+          },
+          {
+            "dimension": "completeness",
+            "quote": "只负责埋点和监控，没有主导架构调整",
+            "startSeconds": 0.0,
+            "endSeconds": 0.0
+          },
+          {
+            "dimension": "starStructure",
+            "quote": "我参与过缓存治理",
+            "startSeconds": 0.0,
+            "endSeconds": 0.0
+          },
+          {
+            "dimension": "professionalism",
+            "quote": "没有主导架构调整",
+            "startSeconds": 0.0,
+            "endSeconds": 0.0
+          }
+        ]
+      }
+    },
+    "degraded": true,
+    "reason": "RuntimeError: mcp disabled"
+  },
+  {
+    "id": "too_strict-04",
+    "category": "too_strict",
+    "input": {
+      "role": "后端工程师",
+      "jobDescription": "负责高并发交易系统设计，要求具备稳定性、数据一致性和性能优化经验。",
+      "rootQuestion": "请介绍一次你主导的系统性能优化。",
+      "answer": "我参与过缓存治理，但只负责埋点和监控，没有主导架构调整。（案例变体 4）"
+    },
+    "actual": {
+      "followUp": null,
+      "evaluation": {
+        "overallScore": 21.0,
+        "scores": {
+          "relevance": 15.0,
+          "completeness": 10.0,
+          "professionalism": 35.0,
+          "starStructure": 5.0,
+          "logic": 45.0
+        },
+        "delivery": {
+          "speechRateCharactersPerMinute": 0.0,
+          "pauseCount": 0,
+          "totalPauseSeconds": 0.0,
+          "fillerWordCount": 0
+        },
+        "improvementSuggestions": [
+          "如果未主导，应先说明参与边界，再把回答转向你负责的埋点监控如何定位性能问题、支撑优化决策，避免只停留在“没有主导”。",
+          "按 STAR 结构准备真实主导案例：说明业务情境、你的任务、采取的技术方案、上线结果；没有量化数据时可用可验证的定性结果。",
+          "补充性能优化关键点：瓶颈定位方法、缓存一致性及击穿雪崩方案、压测与灰度、回滚与监控，体现技术判断。",
+          "回答结尾给出结果与复盘，覆盖稳定性、数据一致性和性能等方面的改进。"
+        ],
+        "sampleAnswer": "我曾主导订单查询链路的缓存治理优化。背景是高峰期数据库读压力上升、部分查询响应变慢。我的任务是在保证数据一致性的前提下，降低热点数据访问对数据库的冲击。我先通过监控和埋点定位热点键、缓存穿透和失效风暴风险，再设计本地缓存与分布式缓存配合的方案，补充空值缓存和互斥更新，避免击穿与雪崩，并加入降级开关与回滚预案。上线后，数据库读压力下降，查询响应更稳定，异常回源得到控制；随后我用监控看板和复盘文档固化治理流程。",
+        "evidence": [
+          {
+            "dimension": "relevance",
+            "quote": "我参与过缓存治理，但只负责埋点和监控，没有主导架构调整。",
+            "startSeconds": 0.0,
+            "endSeconds": 0.0
+          },
+          {
+            "dimension": "professionalism",
+            "quote": "只负责埋点和监控",
+            "startSeconds": 0.0,
+            "endSeconds": 0.0
+          }
+        ]
+      }
+    },
+    "degraded": true,
+    "reason": "RuntimeError: mcp disabled"
+  },
+  {
+    "id": "too_strict-05",
+    "category": "too_strict",
+    "input": {
+      "role": "后端工程师",
+      "jobDescription": "负责高并发交易系统设计，要求具备稳定性、数据一致性和性能优化经验。",
+      "rootQuestion": "请介绍一次你主导的系统性能优化。",
+      "answer": "我参与过缓存治理，但只负责埋点和监控，没有主导架构调整。（案例变体 5）"
+    },
+    "actual": {
+      "followUp": null,
+      "evaluation": {
+        "overallScore": 27.0,
+        "scores": {
+          "relevance": 20.0,
+          "completeness": 10.0,
+          "professionalism": 35.0,
+          "starStructure": 5.0,
+          "logic": 65.0
+        },
+        "delivery": {
+          "speechRateCharactersPerMinute": 0.0,
+          "pauseCount": 0,
+          "totalPauseSeconds": 0.0,
+          "fillerWordCount": 0
+        },
+        "improvementSuggestions": [
+          "回答应直接选取一次自己主导的性能优化经历，明确说明背景、目标、个人行动和结果，避免只说明参与但未主导。",
+          "如果实际只负责埋点和监控，也应说明如何通过指标发现性能瓶颈、推动架构或策略调整，并突出个人可归因的贡献。",
+          "补充可验证的结果描述，例如监控告警变化、缓存命中率变化或回源压力变化；若没有真实数据，不要编造数字。",
+          "按 STAR 结构组织回答：先交代业务情境与性能问题，再说明任务目标、具体行动、协作方式和最终效果。"
+        ],
+        "sampleAnswer": "我主导过一次缓存治理优化。背景是读请求集中导致缓存命中率波动、数据库压力上升，影响交易链路的稳定性。我的任务是在不影响数据一致性的前提下降低回源压力。我梳理热点 key 和失效策略，补充缓存命中率、回源请求和异常告警监控，设计分阶段灰度与回滚方案，并联合业务方验证数据一致性。上线后缓存命中率提升、回源请求下降，系统稳定性改善。复盘时我沉淀了缓存容量评估和异常巡检机制，避免类似问题反复出现。",
+        "evidence": [
+          {
+            "dimension": "relevance",
+            "quote": "我参与过缓存治理，但只负责埋点和监控，没有主导架构调整。",
+            "startSeconds": 0.0,
+            "endSeconds": 0.0
+          },
+          {
+            "dimension": "completeness",
+            "quote": "只负责埋点和监控",
+            "startSeconds": 0.0,
+            "endSeconds": 0.0
+          },
+          {
+            "dimension": "starStructure",
+            "quote": "没有主导架构调整",
+            "startSeconds": 0.0,
+            "endSeconds": 0.0
+          },
+          {
+            "dimension": "professionalism",
+            "quote": "缓存治理",
+            "startSeconds": 0.0,
+            "endSeconds": 0.0
+          }
+        ]
+      }
+    },
+    "degraded": true,
+    "reason": "RuntimeError: mcp disabled"
+  },
+  {
+    "id": "too_lenient-01",
+    "category": "too_lenient",
+    "input": {
+      "role": "后端工程师",
+      "jobDescription": "负责高并发交易系统设计，要求具备稳定性、数据一致性和性能优化经验。",
+      "rootQuestion": "请介绍一次你主导的系统性能优化。",
+      "answer": "我主导了缓存治理，设计了多级缓存和一致性方案，最终把核心接口 P99 延迟降低百分之四十。"
+    },
+    "actual": {
+      "followUp": null,
+      "evaluation": {
+        "overallScore": 68.0,
+        "scores": {
+          "relevance": 95.0,
+          "completeness": 55.0,
+          "professionalism": 70.0,
+          "starStructure": 45.0,
+          "logic": 75.0
+        },
+        "delivery": {
+          "speechRateCharactersPerMinute": 0.0,
+          "pauseCount": 0,
+          "totalPauseSeconds": 0.0,
+          "fillerWordCount": 0
+        },
+        "improvementSuggestions": [
+          "补充优化前的性能基线、接口流量或调用量、缓存命中率和延迟分布，并说明 P99 降低百分之四十的测算口径与观测周期。",
+          "按 STAR 结构展开：补充业务场景、你承担的具体职责、瓶颈定位过程、方案选型与取舍，以及一致性验证和回滚预案。",
+          "说明多级缓存的分层职责、更新和失效策略、一致性保障机制，以及上线后稳定性观测指标，避免只给结论。"
+        ],
+        "sampleAnswer": "当时核心接口在业务增长后出现延迟压力，我负责牵头一次性能优化。我先定位到热点数据访问和缓存使用效率是主要瓶颈，随后设计并落地多级缓存与缓存一致性方案，明确缓存分层、更新和失效策略，并推动相关服务按统一规范接入。上线后持续观察核心接口延迟和稳定性表现，最终核心接口 P99 延迟降低百分之四十。复盘时我重点确认了一致性保障、异常回滚和稳定性观测机制，确保优化收益可持续。",
+        "evidence": [
+          {
+            "dimension": "relevance",
+            "quote": "我主导了缓存治理",
+            "startSeconds": 0.0,
+            "endSeconds": 0.0
+          },
+          {
+            "dimension": "completeness",
+            "quote": "设计了多级缓存和一致性方案",
+            "startSeconds": 0.0,
+            "endSeconds": 0.0
+          },
+          {
+            "dimension": "professionalism",
+            "quote": "一致性方案",
+            "startSeconds": 0.0,
+            "endSeconds": 0.0
+          },
+          {
+            "dimension": "starStructure",
+            "quote": "最终把核心接口 P99 延迟降低百分之四十",
+            "startSeconds": 0.0,
+            "endSeconds": 0.0
+          },
+          {
+            "dimension": "logic",
+            "quote": "最终把核心接口 P99 延迟降低百分之四十",
+            "startSeconds": 0.0,
+            "endSeconds": 0.0
+          }
+        ]
+      }
+    },
+    "degraded": true,
+    "reason": "RuntimeError: mcp disabled"
+  },
+  {
+    "id": "too_lenient-02",
+    "category": "too_lenient",
+    "input": {
+      "role": "后端工程师",
+      "jobDescription": "负责高并发交易系统设计，要求具备稳定性、数据一致性和性能优化经验。",
+      "rootQuestion": "请介绍一次你主导的系统性能优化。",
+      "answer": "我主导了缓存治理，设计了多级缓存和一致性方案，最终把核心接口 P99 延迟降低百分之四十。（案例变体 2）"
+    },
+    "actual": {
+      "followUp": null,
+      "evaluation": {
+        "overallScore": 58.0,
+        "scores": {
+          "relevance": 90.0,
+          "completeness": 40.0,
+          "professionalism": 55.0,
+          "starStructure": 45.0,
+          "logic": 70.0
+        },
+        "delivery": {
+          "speechRateCharactersPerMinute": 0.0,
+          "pauseCount": 0,
+          "totalPauseSeconds": 0.0,
+          "fillerWordCount": 0
+        },
+        "improvementSuggestions": [
+          "补充情境和任务：说明优化前核心接口 P99 基线、流量或依赖特征、为什么选择缓存治理，以及你个人负责的具体范围。",
+          "细化行动：说明多级缓存的层级、热点识别方式、缓存命中率变化、一致性策略的更新与失效机制、防穿透和防雪崩措施、灰度发布与回滚方案。",
+          "补充结果验证：除 P99 降低 40% 外，说明压测或线上观测方法，以及命中率、吞吐、错误率、资源成本和稳定性风险的变化。",
+          "说明技术权衡：解释缓存一致性、数据延迟、故障降级和监控告警之间的取舍，避免只给结论。",
+          "按 STAR 结构组织：先讲背景与任务，再讲你主导的关键动作，最后讲可验证结果和复盘。",
+          "明确个人贡献边界：区分你主导设计、推动落地和团队配合的部分，增强可信度。"
+        ],
+        "sampleAnswer": "我主导过一次核心接口性能优化，背景是该接口在高并发交易场景下 P99 延迟偏高，影响稳定性。我负责缓存治理方案设计与落地，先梳理热点访问模式和缓存层级，设计多级缓存及缓存一致性策略，并补充穿透、雪崩、回源、灰度与回滚等保护。上线前后结合压测和线上监控验证延迟、命中率和一致性风险，最终核心接口 P99 延迟降低 40%。",
+        "evidence": [
+          {
+            "dimension": "relevance",
+            "quote": "我主导了缓存治理，设计了多级缓存和一致性方案，最终把核心接口 P99 延迟降低百分之四十。",
+            "startSeconds": 0.0,
+            "endSeconds": 0.0
+          },
+          {
+            "dimension": "completeness",
+            "quote": "我主导了缓存治理，设计了多级缓存和一致性方案",
+            "startSeconds": 0.0,
+            "endSeconds": 0.0
+          },
+          {
+            "dimension": "professionalism",
+            "quote": "设计了多级缓存和一致性方案",
+            "startSeconds": 0.0,
+            "endSeconds": 0.0
+          },
+          {
+            "dimension": "starStructure",
+            "quote": "最终把核心接口 P99 延迟降低百分之四十",
+            "startSeconds": 0.0,
+            "endSeconds": 0.0
+          }
+        ]
+      }
+    },
+    "degraded": true,
+    "reason": "RuntimeError: mcp disabled"
+  },
+  {
+    "id": "too_lenient-03",
+    "category": "too_lenient",
+    "input": {
+      "role": "后端工程师",
+      "jobDescription": "负责高并发交易系统设计，要求具备稳定性、数据一致性和性能优化经验。",
+      "rootQuestion": "请介绍一次你主导的系统性能优化。",
+      "answer": "我主导了缓存治理，设计了多级缓存和一致性方案，最终把核心接口 P99 延迟降低百分之四十。（案例变体 3）"
+    },
+    "actual": {
+      "followUp": null,
+      "evaluation": {
+        "overallScore": 65.0,
+        "scores": {
+          "relevance": 90.0,
+          "completeness": 50.0,
+          "professionalism": 65.0,
+          "starStructure": 50.0,
+          "logic": 80.0
+        },
+        "delivery": {
+          "speechRateCharactersPerMinute": 0.0,
+          "pauseCount": 0,
+          "totalPauseSeconds": 0.0,
+          "fillerWordCount": 0
+        },
+        "improvementSuggestions": [
+          "补充优化背景与任务边界，包括系统规模、原 P99 基线、流量特征和瓶颈定位过程，而不是只给最终结果。",
+          "展开多级缓存的具体设计，例如各级缓存职责、热点与穿透处理、失效策略、一致性方案、降级和回滚机制。",
+          "说明结果如何测量与验证，包括压测或灰度方法、监控指标、P99 下降 40% 的统计口径，以及对稳定性和一致性的影响。"
+        ],
+        "sampleAnswer": "我曾主导核心接口的缓存治理。背景是核心交易链路在高峰期出现延迟升高，P99 指标波动。我负责瓶颈定位，确认重复查询和缓存穿透是主要方向，于是设计多级缓存，并配套缓存失效与一致性方案，明确降级和回滚策略。上线前通过压测和灰度验证，上线后持续监控命中率、P99 和一致性异常。最终核心接口 P99 延迟降低百分之四十，同时保持在可接受的稳定性与一致性风险范围内。",
+        "evidence": [
+          {
+            "dimension": "relevance",
+            "quote": "我主导了缓存治理，设计了多级缓存和一致性方案，最终把核心接口 P99 延迟降低百分之四十。",
+            "startSeconds": 0.0,
+            "endSeconds": 0.0
+          },
+          {
+            "dimension": "completeness",
+            "quote": "最终把核心接口 P99 延迟降低百分之四十。",
+            "startSeconds": 0.0,
+            "endSeconds": 0.0
+          },
+          {
+            "dimension": "starStructure",
+            "quote": "我主导了缓存治理，设计了多级缓存和一致性方案",
+            "startSeconds": 0.0,
+            "endSeconds": 0.0
+          }
+        ]
+      }
+    },
+    "degraded": true,
+    "reason": "RuntimeError: mcp disabled"
+  },
+  {
+    "id": "too_lenient-04",
+    "category": "too_lenient",
+    "input": {
+      "role": "后端工程师",
+      "jobDescription": "负责高并发交易系统设计，要求具备稳定性、数据一致性和性能优化经验。",
+      "rootQuestion": "请介绍一次你主导的系统性能优化。",
+      "answer": "我主导了缓存治理，设计了多级缓存和一致性方案，最终把核心接口 P99 延迟降低百分之四十。（案例变体 4）"
+    },
+    "actual": {
+      "followUp": null,
+      "evaluation": {
+        "overallScore": 62.0,
+        "scores": {
+          "relevance": 82.0,
+          "completeness": 55.0,
+          "professionalism": 65.0,
+          "starStructure": 38.0,
+          "logic": 68.0
+        },
+        "delivery": {
+          "speechRateCharactersPerMinute": 0.0,
+          "pauseCount": 0,
+          "totalPauseSeconds": 0.0,
+          "fillerWordCount": 0
+        },
+        "improvementSuggestions": [
+          "补充优化前的性能基线、监控口径和统计范围，明确 P99 延迟降低百分之四十的对比周期与业务场景。",
+          "按 STAR 结构展开：先交代系统背景与瓶颈，再说明你承担的任务和决策边界，最后给出行动与结果。",
+          "具体说明多级缓存的层级划分、热点数据加载、失效策略，以及缓存一致性方案如何避免脏数据和并发更新问题。",
+          "补充结果验证与风险控制，例如压测或线上监控方式、回滚预案、缓存异常时的降级策略和对数据一致性的影响。",
+          "控制回答重点，先给结论，再用两到三个关键技术决策支撑结论，避免只有概括性描述。"
+        ],
+        "sampleAnswer": "在一次核心接口性能优化中，我负责缓存治理。我先定位接口 P99 延迟偏高的瓶颈，确认读请求压力和缓存命中问题是主要优化方向，然后主导设计多级缓存与缓存一致性方案，包括本地缓存与分布式缓存的分层、热点数据加载、失效与更新策略，并配套监控和回滚预案。上线后通过线上监控对比，核心接口 P99 延迟降低百分之四十。过程中我重点权衡了数据一致性和缓存命中率，避免只追求延迟而引入脏数据风险。",
+        "evidence": [
+          {
+            "dimension": "relevance",
+            "quote": "我主导了缓存治理，设计了多级缓存和一致性方案，最终把核心接口 P99 延迟降低百分之四十",
+            "startSeconds": 0.0,
+            "endSeconds": 0.0
+          },
+          {
+            "dimension": "completeness",
+            "quote": "最终把核心接口 P99 延迟降低百分之四十",
+            "startSeconds": 0.0,
+            "endSeconds": 0.0
+          },
+          {
+            "dimension": "professionalism",
+            "quote": "设计了多级缓存和一致性方案",
+            "startSeconds": 0.0,
+            "endSeconds": 0.0
+          },
+          {
+            "dimension": "starStructure",
+            "quote": "我主导了缓存治理",
+            "startSeconds": 0.0,
+            "endSeconds": 0.0
+          },
+          {
+            "dimension": "logic",
+            "quote": "最终把核心接口 P99 延迟降低百分之四十",
+            "startSeconds": 0.0,
+            "endSeconds": 0.0
+          }
+        ]
+      }
+    },
+    "degraded": true,
+    "reason": "RuntimeError: mcp disabled"
+  },
+  {
+    "id": "too_lenient-05",
+    "category": "too_lenient",
+    "input": {
+      "role": "后端工程师",
+      "jobDescription": "负责高并发交易系统设计，要求具备稳定性、数据一致性和性能优化经验。",
+      "rootQuestion": "请介绍一次你主导的系统性能优化。",
+      "answer": "我主导了缓存治理，设计了多级缓存和一致性方案，最终把核心接口 P99 延迟降低百分之四十。（案例变体 5）"
+    },
+    "actual": {
+      "followUp": null,
+      "evaluation": {
+        "overallScore": 68.0,
+        "scores": {
+          "relevance": 85.0,
+          "completeness": 55.0,
+          "professionalism": 70.0,
+          "starStructure": 50.0,
+          "logic": 75.0
+        },
+        "delivery": {
+          "speechRateCharactersPerMinute": 0.0,
+          "pauseCount": 0,
+          "totalPauseSeconds": 0.0,
+          "fillerWordCount": 0
+        },
+        "improvementSuggestions": [
+          "补充优化发生的情境与任务目标，例如系统规模、核心链路、当时P99基线、业务影响和优化目标，避免只给结论",
+          "细化多级缓存方案，说明各级缓存的位置、缓存对象、命中率目标、淘汰策略和穿透/击穿/雪崩防护措施",
+          "具体说明一致性方案，包括数据更新顺序、失效策略、并发冲突处理、最终一致性保障及异常回滚机制",
+          "补充验证过程，例如压测方法、监控指标、灰度发布、回滚条件和优化前后对比，用可验证证据支撑P99降低40%的结果"
+        ],
+        "sampleAnswer": "我主导过一次核心接口性能优化。背景是交易链路在高并发下P99延迟偏高，影响用户体验和稳定性。我的任务是降低核心查询接口延迟，同时保证缓存与数据库的数据一致性。行动上，我先梳理调用链路和热点数据，设计多级缓存，明确本地缓存与分布式缓存的职责、过期策略和穿透防护；随后设计缓存一致性方案，规定更新顺序、失效机制和异常兜底，并通过压测、监控和灰度发布验证效果。结果是核心接口P99延迟降低40%。同时我会补充优化前基线、缓存命中率、异常回滚和稳定性观察结果。",
+        "evidence": [
+          {
+            "dimension": "relevance",
+            "quote": "我主导了缓存治理，设计了多级缓存和一致性方案，最终把核心接口 P99 延迟降低百分之四十。",
+            "startSeconds": 0.0,
+            "endSeconds": 0.0
+          },
+          {
+            "dimension": "completeness",
+            "quote": "设计了多级缓存和一致性方案",
+            "startSeconds": 0.0,
+            "endSeconds": 0.0
+          },
+          {
+            "dimension": "professionalism",
+            "quote": "设计了多级缓存和一致性方案",
+            "startSeconds": 0.0,
+            "endSeconds": 0.0
+          },
+          {
+            "dimension": "starStructure",
+            "quote": "最终把核心接口 P99 延迟降低百分之四十",
+            "startSeconds": 0.0,
+            "endSeconds": 0.0
+          },
+          {
+            "dimension": "logic",
+            "quote": "我主导了缓存治理，设计了多级缓存和一致性方案，最终把核心接口 P99 延迟降低百分之四十。",
+            "startSeconds": 0.0,
+            "endSeconds": 0.0
+          }
+        ]
+      }
+    },
+    "degraded": true,
+    "reason": "RuntimeError: mcp disabled"
+  }
+]

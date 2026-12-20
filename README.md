@@ -392,11 +392,13 @@ docker compose --profile full config --quiet
 
 固定结果：Java **387 tests, 0 failures, 0 errors, 20 skipped；BUILD SUCCESS**；Python **59 passed**；smoke **8/8, passRate=1.0, llmIntegrated=false**；契约校验 **status=ok（名称/类型/required）**。
 
-**未联调 / 不能宣称：** 真实 LLM 追问与评分（无有效模型凭证）、30 例 full 真实通过率、5 次一致性真实结果、独立 judge 真实执行、10% 人工抽检结论。Docker Compose 镜像构建本轮因 Docker Hub 网络不可达失败，只验证了 `config` 解析；不使用“全容器链路已通过”的表述。
+**真实模型评测（2026-12-21 已执行，未达标）：** 生成模型 `deepseek-v4.1-flash`、独立 judge `mimo-v2.6-flash`。30 例 full 通过 **16/30（53.33%）**，90% 门禁 **False，exit 1**；分类为 `should_followup 5/5`、`should_not_followup 0/5`、`off_topic 5/5`、`out_of_scope 3/5`、`too_strict 0/5`、`too_lenient 3/5`。同一回答跑 5 次评分：`[55, 65, 67, 67, 64]`，均值 63.6、方差 **19.84**、极差 **12.0**，未达到方差 ≤0.3、极差 ≤1 的目标。失败原因包括用例区分度不足、`too_strict` 规则阈值与答案语义冲突、模型评分波动；详见 [docs/EVALUATION.md](docs/EVALUATION.md)。10% 人工抽检 3 例已生成，`reviewed=false` 待人工填写。
+
+**仍未联调 / 不能宣称：** 10% 人工抽检结论、Docker Compose 全容器链路（镜像构建因 Docker Hub 网络不可达失败，只验证了 `config` 解析）。真实 LLM 与 full 已执行但质量未达标，不能写成“90% 通过”或“评分稳定”。
 
 ### 9. 结论
 
-本次交付的是 LangGraph/MCP 灰度外壳，不是把整个 Java 项目重写。业务数据仍只有一个事实源；新链路有真实 MCP/SSE、真实沙箱判题、可回滚开关和确定性评测门禁；真实模型评测在凭证缺失时明确 `not_run`。
+本次交付的是 LangGraph/MCP 灰度外壳，不是把整个 Java 项目重写。业务数据仍只有一个事实源；新链路有真实 MCP/SSE、真实沙箱判题、可回滚开关和确定性 smoke 门禁。真实模型 full 与一致性已执行，但当前分别为 53.33% 与方差 19.84，未达到项目目标，后续应优先修正用例区分度、评分 rubric 和模型稳定性，而不是把失败写成通过。
 
 ## 适合谁
 

@@ -1,4 +1,4 @@
-﻿# AI-Interview Agent Orchestrator 项目方案书（增量改造版）
+# AI-Interview Agent Orchestrator 项目方案书（增量改造版）
 
 > 版本：v1.0
 > 日期：2026-12-21
@@ -7,7 +7,7 @@
 > 定位：不是重写 Java 面试系统，而是**面向存量业务的 Agent 决策层灰度迁移样板**。
 > 原则：**禁止重头再来**。以下所有工作都基于现有 `orchestration/`、`consumer/.../orchestration/` 与文档增量修改。
 
-> **执行回填（2026-12-21）：** Phase 0～6 已按本方案执行完毕。实际命令、输出与未联调项见 [VERIFICATION.md](VERIFICATION.md)；评测边界见 [EVALUATION.md](EVALUATION.md)。第 0～4 节保留的是**执行前**的状态与差距，便于对照；当前真实状态以 VERIFICATION 为准。
+> **执行回填（2026-12-21）：** Phase 0～6 已按本方案执行完毕。实际命令、输出与未联调项见 [VERIFICATION.md](VERIFICATION.md)；评测边界见 [EVALUATION.md](EVALUATION.md)。真实 full 为 **16/30（53.33%）**、一致性方差 **19.84**，均未达到目标；这是真实结果，不是未联调。第 0～4 节保留的是**执行前**的状态与差距，便于对照；当前真实状态以 VERIFICATION 为准。
 
 ---
 
