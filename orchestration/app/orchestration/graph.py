@@ -11,12 +11,16 @@ from langgraph.graph import END, START, StateGraph
 from langgraph.types import interrupt
 
 from app.config import Settings
-from app.context import TokenBudget, degrade_context
+from app.context import TokenBudget, context_report, degrade_context, estimate_tokens
 from app.contracts.models import EvaluationOutput, FollowUpDecision, TraceItem
 from app.llm import LlmUnavailable, StructuredLlm
 from app.mcp.client import McpTools
+from app.memory import build_memory
+from app.orchestration.supervisor import MAX_STEPS, aggregate, route
 from app.prompts import render_prompt
 from app.validation import OutputValidationError, validate_and_repair
+
+SYSTEM_TEXT = "面试官必须基于证据决定是否追问；评分必须按 rubric 输出结构化 JSON。"
 
 
 def append_trace(left: list[TraceItem], right: list[TraceItem]) -> list[TraceItem]:
@@ -25,7 +29,10 @@ def append_trace(left: list[TraceItem], right: list[TraceItem]) -> list[TraceIte
 
 class GraphState(TypedDict, total=False):
     request: dict[str, Any]
+    handoff: dict[str, Any]
     context: dict[str, str]
+    context_inputs: dict[str, str]
+    context_report: dict[str, Any]
     retrieved: dict[str, Any]
     decision: dict[str, Any]
     evaluation: dict[str, Any]
@@ -49,6 +56,10 @@ def _trace(step: str, agent: str, tool: str | None, started: float, payload: Any
 
 def clip_question(value: str) -> str:
     return value if len(value) <= 60 else value[:59] + "…"
+
+
+def _merge_reason(previous: str | None, current: str) -> str:
+    return current if not previous else f"{previous}; {current}"
 
 
 def _fallback_followup(context: dict[str, Any], reason: str) -> dict[str, Any]:
@@ -97,8 +108,8 @@ def _fallback_evaluation(request: dict[str, Any], reason: str) -> dict[str, Any]
 
 
 class OrchestrationNodes:
-    # 固定 DAG 只有 5 个节点；显式上限用于面试说明 Supervisor 的防死循环边界。
-    max_steps = 6
+    # 固定 DAG 只有 5 个节点；显式上限用于 Supervisor 的防死循环边界。
+    max_steps = MAX_STEPS
 
     def __init__(self, settings: Settings, llm: StructuredLlm, mcp: McpTools):
         self.settings = settings
@@ -110,16 +121,16 @@ class OrchestrationNodes:
         request = state.get("request")
         if request is None:
             request = {key: value for key, value in state.items()
-                       if key not in {"context", "retrieved", "decision", "evaluation"}}
+                       if key not in {"context", "context_inputs", "context_report",
+                                      "retrieved", "decision", "evaluation"}}
+        turns: list[dict[str, Any]] = []
         if request["operation"] == "follow_up":
             source = request.get("followUp") or {}
             turns = source.get("turns") or []
             answer = (turns[-1].get("answer", "") if turns else "")
-            history = "\n".join(f"问：{t.get('question', '')}\n答：{t.get('answer', '')}" for t in turns)
         else:
             source = request.get("evaluation") or {}
             answer = source.get("transcript", "")
-            history = ""
         if request.get("useInterrupt") and not answer.strip():
             # 显式开启时，只挂起等待这一轮答案；真实业务状态仍由 Java 保存。
             answer = interrupt({"type": "user_answer_required", "threadId": request["threadId"],
@@ -128,8 +139,6 @@ class OrchestrationNodes:
                 if not turns:
                     raise ValueError("追问中断恢复时必须提供至少一轮问答")
                 turns[-1]["answer"] = answer
-                history = "\n".join(
-                    f"问：{t.get('question', '')}\n答：{t.get('answer', '')}" for t in turns)
                 request["followUp"] = source
             else:
                 source["transcript"] = answer
@@ -137,18 +146,34 @@ class OrchestrationNodes:
         budget = TokenBudget()
         if not 1 <= self.settings.max_context_tokens <= budget.total:
             raise ValueError("PYTHON_MAX_CONTEXT_TOKENS 必须在 1 到 4200 之间")
-        context = degrade_context(
-            system="面试官必须基于证据决定是否追问；评分必须按 rubric 输出结构化 JSON。",
-            jd=source.get("jobDescription", ""), history=history, retrieval="", answer=answer,
-            total_limit=self.settings.max_context_tokens)
-        return {"request": request, "context": context,
-                "trace": [_trace("load_context", "supervisor", None, started, source)]}
+        # 短期 + 中期 + 长期记忆只在单轮内构造；长期弱项由 Java 供给。
+        memory = build_memory(turns, source.get("weaknessTop3", []))
+        history = memory.history_text
+        if memory.long_term_text:
+            history = f"{history}\n{memory.long_term_text}"
+        context_inputs = {
+            "system": SYSTEM_TEXT,
+            "jd": source.get("jobDescription", ""),
+            "history": history,
+            "answer": answer,
+        }
+        handoff = route(request, step=1)
+        trace = [
+            _trace("supervise", "supervisor", None, started,
+                   {"task": handoff.task, "agent": handoff.agent, "step": handoff.step,
+                    "payloadKeys": sorted(handoff.payload)}),
+            _trace("load_context", "supervisor", None, started,
+                   {"memory": memory.trace_payload(), "operation": request["operation"]}),
+        ]
+        return {"request": request, "handoff": handoff.model_dump(),
+                "context_inputs": context_inputs, "trace": trace}
 
     async def retrieve(self, state: GraphState) -> dict[str, Any]:
         started = time.perf_counter()
         request = state["request"]
-        source = request.get("followUp") if request["operation"] == "follow_up" else request.get("evaluation")
+        source = state["handoff"]["payload"]
         retrieved: dict[str, Any] = {"chunks": [], "items": []}
+        failure: str | None = None
         try:
             if request["operation"] == "follow_up" and source.get("resumeName"):
                 chunks = await self.mcp.search_resume_chunks(
@@ -160,11 +185,29 @@ class OrchestrationNodes:
                     owner_id=source.get("ownerId", ""), query=source.get("questionText", ""), limit=3)
                 retrieved = {"items": items}
         except Exception as exc:  # noqa: BLE001 - SDK、网络或序列化异常都必须确定性降级。
-            return {"retrieved": retrieved, "degraded": True,
-                    "degradation_reason": str(exc),
-                    "trace": [_trace("retrieve", "retriever", "mcp", started, {"error": str(exc)})]}
-        return {"retrieved": retrieved,
-                "trace": [_trace("retrieve", "retriever", "mcp", started, retrieved)]}
+            failure = f"{type(exc).__name__}: {exc}"
+        # 检索结果必须进入预算，而不是在预算之后直接拼进 Prompt。
+        inputs = state["context_inputs"]
+        degraded_fields: list[str] = []
+        context = degrade_context(
+            system=inputs["system"], jd=inputs["jd"], history=inputs["history"],
+            retrieval=json.dumps(retrieved, ensure_ascii=False),
+            answer=inputs["answer"], total_limit=self.settings.max_context_tokens,
+            on_degrade=degraded_fields.append)
+        report = context_report(context, total_limit=self.settings.max_context_tokens,
+                                degraded_fields=degraded_fields)
+        trace = [_trace("retrieve", "retriever", "mcp", started,
+                        {"retrieved": retrieved, "error": failure})]
+        trace.append(_trace("context", "supervisor", None, started, report,
+                            report["promptTokens"]))
+        updates: dict[str, Any] = {
+            "retrieved": retrieved, "context": context, "context_report": report,
+            "trace": trace,
+        }
+        if failure:
+            updates["degraded"] = True
+            updates["degradation_reason"] = failure
+        return updates
 
     async def followup(self, state: GraphState) -> dict[str, Any]:
         started = time.perf_counter()
@@ -173,33 +216,34 @@ class OrchestrationNodes:
             return {"trace": [_trace("followup", "interviewer", None, started, {"skipped": True})]}
         context = state["context"]
         try:
-            source = request["followUp"]
+            source = state["handoff"]["payload"]
             system = render_prompt("interviewer", "follow-up", {
                 "role": source.get("role", ""),
                 "jobDescription": context["jd"],
                 "rootQuestion": source.get("rootQuestion", ""),
-                "turns_text": json.dumps(source.get("turns", []), ensure_ascii=False),
+                "turns_text": context["history"],
                 "round": source.get("round", 0),
-                "retrieval_text": json.dumps(state.get("retrieved", {}), ensure_ascii=False),
+                "retrieval_text": context["retrieval"],
             })
-            user = json.dumps({"answer": context["answer"], "retrieval": state.get("retrieved", {})},
-                              ensure_ascii=False)
+            user = json.dumps({"answer": context["answer"]}, ensure_ascii=False)
             result = await self.llm.invoke(system=system, user=user, schema=FollowUpDecision)
             decision, repair_result, validation = await validate_and_repair(
                 initial=result.payload, schema=FollowUpDecision, kind="follow_up", llm=self.llm,
-                system=system, user=user, history=source.get("turns") or [],
+                system=system, user=user,
+                transcript=context["answer"],
+                history=(request.get("followUp") or {}).get("turns") or [],
             )
             raw = repair_result.raw if repair_result is not None else result.raw
             trace_payload = {"output": decision.model_dump(), "validation": validation.as_dict()}
             return {"decision": decision.model_dump(), "raw_response": raw, "validation_report": validation.as_dict(),
                     "trace": [_trace("followup", "interviewer", None, started, trace_payload,
-                                     len(context["answer"]))]}
+                                     estimate_tokens(system) + estimate_tokens(user))]}
         except (LlmUnavailable, OutputValidationError) as exc:
             decision = _fallback_followup(request.get("followUp") or {}, str(exc))
             return {"decision": decision, "raw_response": "", "degraded": True,
-                    "degradation_reason": str(exc),
+                    "degradation_reason": _merge_reason(state.get("degradation_reason"), str(exc)),
                     "trace": [_trace("followup", "interviewer", None, started, decision,
-                                     len(context["answer"]))]}
+                                     estimate_tokens(context["answer"]))]}
 
     def route_after_followup(self, state: GraphState) -> Literal["evaluate", "emit"]:
         return "evaluate" if state["request"].get("operation") == "evaluate" else "emit"
@@ -211,7 +255,7 @@ class OrchestrationNodes:
             return {"trace": [_trace("evaluate", "judge", None, started, {"skipped": True})]}
         context = state["context"]
         try:
-            source = request["evaluation"]
+            source = state["handoff"]["payload"]
             system = render_prompt("judge", "evaluate", {
                 "role": source.get("role", ""),
                 "jobDescription": context["jd"],
@@ -219,7 +263,7 @@ class OrchestrationNodes:
                 "questionText": source.get("questionText", ""),
                 "transcript": context["answer"],
                 "durationSeconds": source.get("durationSeconds"),
-                "retrieval_text": json.dumps(state.get("retrieved", {}), ensure_ascii=False),
+                "retrieval_text": context["retrieval"],
             })
             user = json.dumps({"transcript": context["answer"]}, ensure_ascii=False)
             result = await self.llm.invoke(system=system, user=user, schema=EvaluationOutput)
@@ -231,18 +275,17 @@ class OrchestrationNodes:
             trace_payload = {"output": evaluation.model_dump(), "validation": validation.as_dict()}
             return {"evaluation": evaluation.model_dump(), "raw_response": raw, "validation_report": validation.as_dict(),
                     "trace": [_trace("evaluate", "judge", None, started, trace_payload,
-                                     len(context["answer"]))]}
+                                     estimate_tokens(system) + estimate_tokens(user))]}
         except (LlmUnavailable, OutputValidationError) as exc:
             evaluation = _fallback_evaluation(request.get("evaluation") or {}, str(exc))
             return {"evaluation": evaluation, "raw_response": "", "degraded": True,
-                    "degradation_reason": str(exc),
+                    "degradation_reason": _merge_reason(state.get("degradation_reason"), str(exc)),
                     "trace": [_trace("evaluate", "judge", None, started, evaluation,
-                                     len(context["answer"]))]}
+                                     estimate_tokens(context["answer"]))]}
 
     async def emit(self, state: GraphState) -> dict[str, Any]:
         started = time.perf_counter()
-        return {"trace": [_trace("emit", "supervisor", None, started,
-                                 {"operation": state["request"]["operation"]})]}
+        return {"trace": [_trace("emit", "supervisor", None, started, aggregate(state))]}
 
     def build(self):
         graph = StateGraph(GraphState)

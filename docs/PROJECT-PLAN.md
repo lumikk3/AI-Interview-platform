@@ -1,11 +1,13 @@
-# AI-Interview Agent Orchestrator 项目方案书（增量改造版）
+﻿# AI-Interview Agent Orchestrator 项目方案书（增量改造版）
 
-> 版本：v1.0  
-> 日期：2026-12-21  
-> 分支：`codex/python-langgraph-mcp`  
-> 基线提交：`d729fed`（master 合并提交；本轮改造尚未提交）  
-> 定位：不是重写 Java 面试系统，而是**面向存量业务的 Agent 决策层灰度迁移样板**。  
+> 版本：v1.0
+> 日期：2026-12-21
+> 分支：`codex/python-langgraph-mcp`
+> 基线提交：`d729fed`（方案执行前的 master 合并提交；执行基线为 `7af4855`）
+> 定位：不是重写 Java 面试系统，而是**面向存量业务的 Agent 决策层灰度迁移样板**。
 > 原则：**禁止重头再来**。以下所有工作都基于现有 `orchestration/`、`consumer/.../orchestration/` 与文档增量修改。
+
+> **执行回填（2026-12-21）：** Phase 0～6 已按本方案执行完毕。实际命令、输出与未联调项见 [VERIFICATION.md](VERIFICATION.md)；评测边界见 [EVALUATION.md](EVALUATION.md)。第 0～4 节保留的是**执行前**的状态与差距，便于对照；当前真实状态以 VERIFICATION 为准。
 
 ---
 
@@ -38,7 +40,7 @@
 - 完成了存量 Spring AI 面试系统的 LangGraph + MCP 灰度外壳。
 - Java 仍是业务状态唯一权威，Python 只保存单轮临时状态与脱敏轨迹。
 - 有可回滚开关、三工具统一契约、确定性降级、interrupt/resume 测试。
-- 8 例 smoke 实测 8/8；Java 385 项测试、Python 36 项测试通过。
+- 8 例 smoke 实测 8/8；Java 387 项测试、Python 59 项测试通过。
 
 **不能对外说（当前证据不足）：**
 
@@ -102,8 +104,8 @@
 
 | 命令 | 结果 | 说明 |
 | --- | --- | --- |
-| `.\mvnw.cmd -pl consumer -am test`（JDK 21.0.11） | **385 tests, 0 failures, 0 errors, 20 skipped；BUILD SUCCESS（24.7s）** | 包含 `JavaMcpToolsContractTest` 3、`JavaMcpToolServiceTest` 6、`PythonOrchestratorAdapterTest` 2、`PythonOrchestratorRollbackTest` 1 |
-| `uv run pytest -q` | **36 passed, 1 warning（3.91s）** | 覆盖图、API、契约、预算、MCP client、validation |
+| `.\mvnw.cmd -pl consumer -am test`（JDK 21.0.11） | **387 tests, 0 failures, 0 errors, 20 skipped；BUILD SUCCESS（23.8s）** | 包含 `JavaMcpToolsContractTest` 3、`JavaMcpToolServiceTest` 8、`PythonOrchestratorAdapterTest` 2、`PythonOrchestratorRollbackTest` 1 |
+| `uv run pytest -q` | **59 passed, 1 warning（5.95s）** | 覆盖图、API、契约、预算、MCP client、validation |
 | `uv run python evaluate.py --mode smoke` | **8/8，passRate=1.0，gatePassed=true，llmIntegrated=false，exit 0** | 走确定性降级路径，不是模型通过率 |
 | `uv run python verify_tools_contract.py` | **status=ok** | Java 工具名、Python client 参数名、`docs/tools.json` 一致 |
 | `uv run ruff check app tests` | **All checks passed** | 注意：全仓 `ruff check .` 当前有 3 条可自动修复问题（`evaluate.py` 的 `UP017`、`verify_tools_contract.py` 的 `F401/FURB167`），CI 未跑 ruff |
@@ -490,14 +492,14 @@ class FollowUpDecision(BaseModel):
 | 12 | README/MIGRATION/EVALUATION/DEMO 收口 | 1～11 | 文档与代码一致 | 每条结论都能指向命令/证据 | 3～4h |
 | 13 | 最终验收与冻结 | 全部 | 验收矩阵 + tag `v0.1-orchestration-demo` | 13 项清单逐项有状态 | 2～3h |
 
-**关键路径**：0 → 1 → 5 → 6 → 7 → 9 → 12 → 13。  
+**关键路径**：0 → 1 → 5 → 6 → 7 → 9 → 12 → 13。
 **可并行**：3、4 可与 2 并行；10、11 可与 7 并行。
 
 ### 5.3 分阶段交付（给外部/面试官看的里程碑）
 
 | 阶段 | 完成标志 | 可演示内容 |
 | --- | --- | --- |
-| **M1 现状冻结** | 基线提交 + 本方案书 | 当前 385/36/8-of-8/契约通过 |
+| **M1 现状冻结** | 基线提交 + 本方案书 | 当前 387/59/8-of-8/契约通过 |
 | **M2 上下文与工具硬化** | Phase 1 完成 | 4200 预算真实生效、判题输出裁剪、契约类型校验 |
 | **M3 Supervisor + 三层评测** | Phase 2/3 完成 | typed handoff trace、30 例三层断言、无凭证 not_run |
 | **M4 全链路证据 + 文档冻结** | Phase 4/5/6 完成 | 开关对照、MCP 失败对照、真实/未联调清单 |
@@ -601,7 +603,7 @@ docker compose --profile full config --quiet
 
 ## 9. 里程碑与工期假设
 
-**人力假设**：1 名全栈/后端工程师，熟悉现有 Java 与 Python 代码；无并行团队。  
+**人力假设**：1 名全栈/后端工程师，熟悉现有 Java 与 Python 代码；无并行团队。
 **时间假设**：从 D0（本方案书确认）开始，按 6～8 小时/人日估算。
 
 | 日期 | 计划 |
@@ -628,7 +630,7 @@ docker compose --profile full config --quiet
 4. **修 `retrieve` 预算**：检索文本进入 `degrade_context`，写回 `context` 与 `context_report`。
 5. **补 `memory.py`**：先做中期压缩，再做 `weaknessTop3` 可选字段。
 6. **补 MCP 输出裁剪**：`maxContextChars` 真正使用；判题三字段截断。
-7. **跑一遍固定命令**：Java 385、Python 36、smoke 8/8、契约 ok；把新结果写进 VERIFICATION。
+7. **跑一遍固定命令**：Java 387、Python 59、smoke 8/8、契约 ok；把新结果写进 VERIFICATION。
 8. **再决定**：是否进入 Supervisor（Phase 2）或先做全链路证据（Phase 4）。
 
 ---
@@ -683,6 +685,6 @@ docs/
 
 ---
 
-> 本方案书的定位是“可执行的增量改造计划”，不是重新设计。  
-> 现有 `orchestration/` 与 Java 侧实现全部保留；后续改动以“补缺口、加证据、对齐文档”为主。  
+> 本方案书的定位是“可执行的增量改造计划”，不是重新设计。
+> 现有 `orchestration/` 与 Java 侧实现全部保留；后续改动以“补缺口、加证据、对齐文档”为主。
 > 任何阶段完成后，都必须回到第 6 节验收矩阵更新状态，并把命令与输出写入 `docs/VERIFICATION.md`。

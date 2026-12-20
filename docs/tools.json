@@ -1,8 +1,9 @@
 {
   "version": "v1",
   "transport": {
-    "development": "stdio",
-    "container": "sse"
+    "development": "streamable_http",
+    "container": "sse",
+    "stdio": "python client supports it; Java MCP launcher not delivered"
   },
   "timeoutsMs": {
     "javaToPython": 5000,
@@ -18,6 +19,10 @@
         "ownerId": {"type": "string", "required": true},
         "query": {"type": "string", "required": true},
         "limit": {"type": "integer", "required": false, "default": 5, "maximum": 5}
+      },
+      "returns": {
+        "items": "array<{id:string, stem:string<=300, points:array<string><=3, score:integer}>",
+        "maxItems": 5
       }
     },
     "run_code_judge": {
@@ -29,6 +34,16 @@
         "language": {"type": "string", "required": true},
         "source": {"type": "string", "required": true, "maximumLength": 20000},
         "visibleOnly": {"type": "boolean", "required": false, "default": false}
+      },
+      "returns": {
+        "status": "string",
+        "passedCases": "integer",
+        "totalCases": "integer",
+        "runtimeMs": "integer",
+        "stdout": "string<=600",
+        "stderr": "string<=600",
+        "compileOutput": "string<=1200",
+        "maxPayloadChars": 4200
       }
     },
     "search_resume_chunks": {
@@ -38,6 +53,10 @@
         "resumeName": {"type": "string", "required": true},
         "query": {"type": "string", "required": true},
         "limit": {"type": "integer", "required": false, "default": 3, "maximum": 3}
+      },
+      "returns": {
+        "chunks": "array<{text:string<=600, score:integer}>",
+        "maxItems": 3
       }
     }
   }

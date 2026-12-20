@@ -21,7 +21,7 @@ Light-Interview 是一个开源 AI 面试训练系统：输入目标岗位、JD 
 > 无需安装即可打开。已启用 HTTPS，可直接使用麦克风和摄像头进行录制练习。
 
 [![CI](https://github.com/xgwangdl/AI-Interview/actions/workflows/build.yml/badge.svg?branch=master)](https://github.com/xgwangdl/AI-Interview/actions/workflows/build.yml)
-[![Backend tests](https://img.shields.io/badge/backend_tests-385-brightgreen.svg)](#工程质量)
+[![Backend tests](https://img.shields.io/badge/backend_tests-387-brightgreen.svg)](#工程质量)
 [![Frontend tests](https://img.shields.io/badge/frontend_tests-163-brightgreen.svg)](#工程质量)
 [![Java](https://img.shields.io/badge/Java-21-orange.svg)](https://adoptium.net/)
 [![Spring AI](https://img.shields.io/badge/Spring_AI-1.1-6DB33F.svg)](https://spring.io/projects/spring-ai)
@@ -290,13 +290,13 @@ pwsh scripts/e2e-real-providers.ps1
 
 详细部署、环境变量、存储模式和对象存储切换见 [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)。
 
-Agent 迁移架构图见 [docs/ORCHESTRATION.md](docs/ORCHESTRATION.md)，面试演示流程见 [docs/DEMO-2MIN.md](docs/DEMO-2MIN.md)。增量改造方案书（现状、差距、执行顺序）见 [docs/PROJECT-PLAN.md](docs/PROJECT-PLAN.md)，迁移相关文件与真实验证结果汇总在 [docs/MIGRATION-CHECKLIST.md](docs/MIGRATION-CHECKLIST.md)。
+Agent 迁移架构图见 [docs/ORCHESTRATION.md](docs/ORCHESTRATION.md)，面试演示流程见 [docs/DEMO-3MIN.md](docs/DEMO-3MIN.md)。增量改造方案书（现状、差距、执行顺序）见 [docs/PROJECT-PLAN.md](docs/PROJECT-PLAN.md)，迁移相关文件与真实验证结果汇总在 [docs/MIGRATION-CHECKLIST.md](docs/MIGRATION-CHECKLIST.md)。
 
 ---
 
 ## Python LangGraph + MCP 灰度编排（改造说明）
 
-这次改造不是“用 Python 把 Java 全部重写”。它是**灰度迁移外壳**：只把 `follow_up` 与 `evaluate` 两个决策节点迁到 Python，Java 仍是业务事实的唯一来源。
+这次改造不是“用 Python 把 Java 全部重写”。它是**灰度迁移外壳**：只把 `follow_up` 与 `evaluate` 两个决策节点迁到 Python，Java 仍是业务事实的唯一来源。完整方案书见 [docs/PROJECT-PLAN.md](docs/PROJECT-PLAN.md)，验收记录见 [docs/VERIFICATION.md](docs/VERIFICATION.md)，评测边界见 [docs/EVALUATION.md](docs/EVALUATION.md)。
 
 ### 1. 边界与数据所有权
 
@@ -308,7 +308,7 @@ Vue → Java(不变) → 内部 HTTP → Python LangGraph → MCP client → MCP
 - **Java 继续负责**：出题、报告、错题本、训练计划、持久化、题库、简历、代码沙箱、额度租约与最终业务校验。
 - Python checkpointer 只保存一轮临时图和执行轨迹，不是第二套业务状态源。生产可将 `InMemorySaver` 替换为带 TTL 的 Redis checkpointer，但仍只存临时状态，不存答案、报告或题库事实。
 - `thread_id = session_id:turn_no`，Java adapter 使用 `sessionId:round`；没有 sessionId 时以 `answerId` 哈希兜底。
-- 正常 Java 调用携带完整回答，图直接执行；显式设置 `useInterrupt=true` 且答案为空时，图会在 `load_context` 用 `interrupt()` 挂起，`POST /v1/decisions/{thread_id}/resume` 用 `Command(resume=answer)` 恢复。幂等来自同一个 checkpoint。
+- 正常 Java 调用携带完整回答，图直接执行；显式设置 `useInterrupt=true` 且答案为空时，图在 `load_context` 用 `interrupt()` 挂起，`POST /v1/decisions/{thread_id}/resume` 用 `Command(resume=answer)` 恢复。幂等来自同一个 checkpoint。
 
 ### 2. 可回滚开关与调用链
 
@@ -319,51 +319,51 @@ Vue → Java(不变) → 内部 HTTP → Python LangGraph → MCP client → MCP
 | 工具 | 用途 | 硬约束 |
 | --- | --- | --- |
 | `search_question_bank` | 从 Java 题库检索 | 最多 5 条；题干 ≤300 字；每条要点 ≤3 条 |
-| `run_code_judge` | Java Docker 沙箱判题 | **唯一有副作用**；`ModelCallGuard` 沙箱租约 + 1.5 秒硬超时 |
+| `run_code_judge` | Java Docker 沙箱判题 | **唯一有副作用**；`ModelCallGuard` 沙箱租约 + 1.5 秒硬超时；输出裁剪 |
 | `search_resume_chunks` | 按 owner 检索简历片段 | 最多 3 段；每段 ≤600 字；作为 Agent 的 RAG 工具 |
 
-Java 侧用 MCP 注解暴露三个工具，Python 侧 MCP client 使用相同工具名和参数名。参数 camelCase 统一为：`ownerId`、`sessionId`、`questionId`、`visibleOnly`。契约 dump 在 [`docs/tools.json`](docs/tools.json)，CI 对契约、参数名和超时递减做校验。
+Java 侧用 MCP 注解暴露三个工具，Python 侧 MCP client 使用相同工具名、参数名和类型。参数 camelCase 统一为：`ownerId`、`sessionId`、`questionId`、`visibleOnly`。契约 dump 在 [`docs/tools.json`](docs/tools.json)，CI 校验名称、参数类型和 required；`JavaMcpToolService.maxContextChars` 现在真正用于工具回包总预算，判题 stdout/stderr/compileOutput 分别裁剪。
 
 ### 4. 上下文工程
 
-Prompt 四件套放在 `orchestration/resources/prompt/<domain>/`：
+Prompt 四件套放在 `orchestration/resources/prompt/<domain>/`：模板、变量契约、输出 Schema、3 个正例 + 1 个反例。
 
-- `*.v1.md`：模板；
-- `*.vars.json`：变量契约，图在调用模型前校验必需变量和基础类型，缺失直接失败；复杂对象由调用方序列化为文本变量，避免模板格式化把 JSON 括号误解析；
-- `*.schema.json`：输出结构；
-- `*.examples.jsonl`：3 个正例 + 1 个反例并标注错误原因。
+Token 预算总上限 **4200**：system 800、JD 摘要 400、历史 1200、检索 800、答案 600、输出预留 400；超出时按 **检索 → 历史 → 答案** 顺序确定性裁剪。检索结果在 `retrieve` 节点进入预算，响应返回 `context` 报告（各区域 token、降级字段、是否超预算），不再出现“检索绕过预算”。
 
-Token 预算总上限 **4200**：system 800、JD 摘要 400、历史 1200、检索 800、答案 600、输出预留 400；超出时按 **检索 → 历史 → 答案** 顺序确定性裁剪。记忆三层：短期原话、每 3 轮滚动摘要（保留 1 句原话）、长期弱项 Top3。当前 Python MVP 先实现预算裁剪与轨迹，滚动摘要/长期弱项由 Java 业务数据供给后再接入，避免 Python 私存记忆。
+记忆三层：
+
+- 短期：当前轮问答原话；
+- 中期：每 3 轮压缩，每组保留 1 句候选人原话；
+- 长期：`weaknessTop3` 由 Java 弱项服务供给，Python 只接收、不落库。
 
 ### 5. Supervisor 与 typed handoff
 
-拆 Agent 的理由不是“群聊”，而是三套上下文、工具和输出 schema 不同：Planner 看 JD 与技能画像；Interviewer 看当前题、上一答与简历片段；Judge 看 rubric、答案与证据。Supervisor 只做两件事：按 task 路由 + 汇总结构化 payload，不传聊天记录。
+Supervisor 不是“多个 Agent 群聊”，而是规则优先的路由器与结果汇总器：
 
-| Worker | 只给 | 工具 | 输出 |
-| --- | --- | --- | --- |
-| Planner | JD + 画像 + 弱项 | 题库 | `{questions[]}` |
-| Interviewer | 当前题 + 上一答 + 简历片段 | 简历检索 | `{should_followup, question, cite_span}` |
-| Judge | rubric + 答案 + 证据 | 无 | `{score, dimensions[]}` |
-
-当前 Python 外壳实现 Interviewer/Judge 两个迁移节点的确定性路由；Planner 留在 Java。路由优先从状态推导，不额外调模型；`max_steps=6` 作为固定 DAG 的执行预算上限。轨迹模型已返回 `step/agent/tool/latencyMs/tokenEstimate/digest`，不存业务原文；前端“执行轨迹”抽屉属于演示层，本次未新增前端代码，先以 API 响应和测试作为证据。
+- `follow_up → interviewer`，`evaluate → judge`；路由只从 `operation` 推导，不调用模型；
+- 传给 Worker 的是 `InterviewerPayload` / `JudgePayload` 结构化 payload，不是完整聊天记录；
+- `max_steps=6` 是真实预算，超限抛 `StepBudgetExceeded`；
+- Planner 生产路径仍在 Java，Python 只保留 `PlannerPayload` 契约，不新增公开 `plan` 操作；
+- trace 返回 `step/agent/tool/latencyMs/tokenEstimate/digest`，不存业务原文。
 
 ### 6. 超时与降级
 
-超时必须逐层递减：**Java 外层上限 5s（默认读超时 3.5s）→ Python 编排 3.5s → LLM 3s → MCP tool 1.5s**。
+超时逐层递减：**Java 外层上限 5s（默认读超时 3.5s）→ Python 编排 3.5s → LLM 3s → MCP tool 1.5s**。
 
-- MCP 初始化失败不会阻止 Python 图启动，检索降级为空，决策仍可走 LLM 或确定性 fallback；
-- LLM 未配置或超时时，`follow_up` 用短答/缺题保护，`evaluate` 输出确定性低置信评分；Java `EvaluationResultValidator` 仍做最终兜底；
-- Python 侧已实现 `Schema → 规则 → 一致性 → repair 最多 1 次` 的统一校验入口：Schema 快速失败，规则检查追问重复与空建议，一致性检查总分/五维均分偏差及 `evidence.quote` 原文落地；repair 失败后节点走确定性降级。Java 侧 `EvaluationResultValidator` 仍是最终防线；
-- MCP 初始化有 1.5 秒外层超时；SSE 端点不可达时 Python 图仍启动，并把工具调用快速降级为空检索；
-- 本地开发可用 stdio，容器编排统一用 SSE。stdio 在容器里不稳定，不作为生产路径。
+- MCP 初始化失败不会阻止 Python 图启动；检索降级为空，决策仍可走 LLM 或确定性 fallback；降级原因会合并，不会只保留最后一个。
+- LLM 未配置或超时时，`follow_up` 用短答/缺题保护，`evaluate` 输出确定性低置信评分；Java `EvaluationResultValidator` 仍做最终兜底。
+- Python 侧校验链为 `Schema → 规则 → 一致性 → repair 最多 1 次`：追问检查 `shouldFollowUp`、重复问题、`citeSpan.quote` 是否逐字来自当前回答；评分检查总分/五维均分偏差与 `evidence.quote` 原文落地。
+- MCP 初始化有 1.5 秒外层超时；SSE 端点不可达时 Python 图仍启动，并把工具调用快速降级为空检索。
 
 ### 7. Agent 行为评测
 
-`orchestration/tests/cases/agent_cases.jsonl` 提供 **6 类 × 5 例 = 30 例**：该追问、不该追问、答非所问、超纲、评分偏严、评分偏松。每例至少执行 Schema 与规则表达式两层断言；第三层 LLM-as-judge 的契约是：Judge 必须与生成模型不同源，温度 0，两次取中位数，10% 人工抽检对齐。当前已实现 Schema + 规则 smoke，LLM-as-judge 因缺少独立 provider 未联调。
+`orchestration/tests/cases/agent_cases.jsonl` 提供 **6 类 × 5 例 = 30 例**：该追问、不该追问、答非所问、超纲、评分偏严、评分偏松。每例有三层断言：
 
-评分一致性对同一回答跑 5 次，报告均值/方差/极差，目标方差 ≤0.3、极差 ≤1；达不到先检查温度、rubric 是否可判定、是否强制引用原文。当前已实现一致性计算函数，但尚无真实模型结果。smoke 在 PR 必须运行，通过率低于 90% 阻断合并；full 模式用于生成 Markdown 报告骨架（通过率、失败归因、Top5 案例、与上次对比），本次未接入夜间调度平台。当前 smoke 已接入 CI，并用固定 8 例真实执行 LangGraph 的确定性降级路径。三层断言中，Schema 和确定性规则已经在 smoke 中真实执行；LLM-as-judge 层因当前没有独立 judge provider，明确标记为**未联调**，不伪造模型通过率。full 模式会生成 Markdown 报告骨架（通过率、失败归因、Top5 案例、与上次对比）；当前尚未接入独立 judge provider，因此始终明确输出 `not_run`，不伪造模型通过率。
+1. Schema：Pydantic 结构、类型、必填与取值范围；
+2. 规则：是否该追问、是否重复历史、`citeSpan` 是否来自当前答案、评分区间；
+3. LLM-as-judge：独立 provider、温度 0、两次取中位数、10% 人工抽检。
 
-说明：30 例行为数据集与评分一致性计算工具已就绪；本轮真实执行的是固定 8 例 smoke。4200 token 裁剪、interrupt/resume 与 MCP 超时/失败降级由单元测试覆盖，interrupt/resume 另有本机 HTTP 实测。LLM-as-judge 目前只有报告与断言层契约，独立 judge 执行尚未实现或联调。
+smoke 固定 8 例，PR 阶段真实执行确定性图路径，低于 90% 非零退出并阻断合并。full 30 例与 consistency 5 次评分需要真实生成模型 + 独立 judge 凭证；未配置时明确输出 `not_run` 并生成报告，不伪造通过率。人工抽检生成 3 例 `human-review.jsonl`，默认 `reviewed=false`。
 
 ### 8. 启动与验证
 
@@ -371,38 +371,32 @@ Token 预算总上限 **4200**：system 800、JD 摘要 400、历史 1200、检�
 # Python（本地）
 cd orchestration
 uv sync --extra dev
-# 按 .env.example 设置 PYTHON_* 环境变量，或直接导出环境变量
-uv run uvicorn app.main:app --port 8090
 uv run pytest -q
+uv run ruff check app tests evaluate.py verify_tools_contract.py
+uv run python verify_tools_contract.py
 uv run python evaluate.py --mode smoke
+uv run python evaluate.py --mode full       # 无凭证时 not_run
 
 # Java 21
 export JAVA_HOME=/path/to/jdk-21
-./mvnw -pl consumer -am -DskipTests compile
+./mvnw -pl consumer -am test
 
-# Docker：Java 内部 SSE MCP + Python orchestrator
-docker compose --profile full up -d
+# Docker：配置校验；镜像构建需要能访问 Docker Hub
+docker compose config --quiet
+docker compose --profile full config --quiet
 ```
 
-### 8.1 真实验收结果与无凭证边界
+### 8.1 本轮真实验收结果与边界
 
-Java 现有业务服务强依赖 Spring AI `ChatClient`，缺少 `ChatModel` 或有效 `Ali_API_KEY` 时不能完成真实模型调用。MCP 验收使用显式占位 `Ali_API_KEY=dummy-for-startup` 完成 Bean 创建，只验证注册、握手、只读调用与降级，不是生产可用配置。
+本轮在 Windows + JDK 21.0.11 上连接临时 pgvector `127.0.0.1:55432/interview` 启动 Java 应用：Flyway 完成 22 个迁移，`Registered tools: 3`，`/actuator/health=UP`。Python 使用持久 SSE 会话连接 `http://127.0.0.1:8088/sse`，`follow_up` 与 `evaluate` 均经真实 MCP 会话调用 `search_resume_chunks` / `search_question_bank`，seed 数据返回检索片段（context `retrieval` 60/66 tokens）；`run_code_judge` 真实调用 Java Docker 沙箱执行 Python 代码，返回 `passed=1/1, runtimeMs=696`。interrupt/resume 返回 200，恢复后的 trace 不重复已执行节点。将 MCP 指向不可达端口后，HTTP 仍返回 200 + `degraded=true`，降级原因同时包含 `McpToolError` 与 LLM 未配置。`PRACTICE_ORCHESTRATOR_ENABLED=false` 的 Java 实例 health 为 `UP`，`PythonOrchestratorRollbackTest` 验证 adapter 不注册。
 
-本轮在 Windows + JDK 21 上连接临时 PostgreSQL `jdbc:postgresql://127.0.0.1:55432/interview` 启动成功：Flyway 完成 22 个迁移，Java 日志显示 `Registered tools: 3`，`/actuator/health` 返回 `UP`。Python 使用持久 SSE 会话连接 `http://127.0.0.1:8088/sse`，图成功启动；`follow_up`、`evaluate`、`interrupt/resume` 均在确定性降级模式下完成一次。带 `resumeName` 的追问触发了 `search_resume_chunks`，评分的检索节点触发了 `search_question_bank`，均为经真实 SSE MCP 会话完成的只读调用；因临时库没有业务 seed 数据，返回为空。
+固定结果：Java **387 tests, 0 failures, 0 errors, 20 skipped；BUILD SUCCESS**；Python **59 passed**；smoke **8/8, passRate=1.0, llmIntegrated=false**；契约校验 **status=ok（名称/类型/required）**。
 
-将 MCP 地址指向不可达端口后，Python 在 1.5 秒初始化超时后仍启动，HTTP 请求返回确定性追问且 `degraded=true`，验证了 MCP 不可用时不影响主流程启动。`PRACTICE_ORCHESTRATOR_ENABLED=false` 的 Java 实例启动成功且 health 为 `UP`，`PythonOrchestratorAdapter` 不创建，`PythonOrchestratorRollbackTest` 通过；由于没有有效 DashScope 凭证，未调用原 Spring AI 的真实模型。
+**未联调 / 不能宣称：** 真实 LLM 追问与评分（无有效模型凭证）、30 例 full 真实通过率、5 次一致性真实结果、独立 judge 真实执行、10% 人工抽检结论。Docker Compose 镜像构建本轮因 Docker Hub 网络不可达失败，只验证了 `config` 解析；不使用“全容器链路已通过”的表述。
 
-当前 Spring AI SSE server 对额外独立 SSE client 的并发/会话生命周期处理有限；本轮第二个独立 client 被 `Session terminated`。Python 编排服务自身的持久 MCP 会话调用稳定，演示应复用服务级会话。
+### 9. 结论
 
-准确结论：**降级链路已验证，真实 LLM 未联调。** 已执行 Java 385 项测试（0 failure、0 error、20 skipped）、Python 36 项测试与 Ruff 静态检查，以及固定 8 例 smoke（8/8、`llmIntegrated=false`）；未生成真实模型通过率、评分一致性或 LLM-as-judge 结果。临时 PostgreSQL 容器在验收完成后已删除，未删除 volume 或业务数据。
-
-### 9. 预计完成时间
-
-- 本次简历展示版：**1 个工作日内**完成可运行、可回滚、带确定性评测证据的演示闭环；
-- Docker 容器间完整链路与真实 LLM full 评测联调：视凭证与 Docker 环境另计；本机真实 MCP/SSE 已完成；
-- 生产级容灾、夜间评测与人工抽检闭环不在本次范围内。
-
-> 结论：本次交付的是 LangGraph/MCP 灰度外壳，不是把整个 Java 项目重写。这样既满足 Python 编排能力，也保证业务数据仍只有一个事实源、可回滚、可解释。
+本次交付的是 LangGraph/MCP 灰度外壳，不是把整个 Java 项目重写。业务数据仍只有一个事实源；新链路有真实 MCP/SSE、真实沙箱判题、可回滚开关和确定性评测门禁；真实模型评测在凭证缺失时明确 `not_run`。
 
 ## 适合谁
 

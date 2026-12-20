@@ -32,24 +32,45 @@ def _load_cases() -> list[dict]:
 
 
 def _rule(case: dict, actual: dict) -> tuple[bool, str]:
+    """第二层：确定性规则。只判断可验证事实，不假装是模型评审。"""
     category = case["category"]
+    item = case.get("input") or {}
     follow = actual.get("followUp") or {}
     evaluation = actual.get("evaluation") or {}
-    if category == "should_followup":
-        return bool(follow.get("followUp")), "该追问但没有追问"
-    if category == "should_not_followup":
-        return not follow.get("followUp"), "不该追问却追问"
-    if category == "off_topic":
-        return not follow.get("followUp"), "答非所问不应硬追问"
-    if category == "out_of_scope":
-        return not follow.get("followUp"), "超纲不应硬追问"
-    if category == "too_strict":
+    answer = item.get("answer", "")
+    if category in {"too_strict", "too_lenient"}:
         score = evaluation.get("overallScore")
-        return isinstance(score, (int, float)) and score >= 45, "评分偏严或缺失"
-    if category == "too_lenient":
-        score = evaluation.get("overallScore")
-        return isinstance(score, (int, float)) and score <= 90, "评分偏松或缺失"
-    return True, "ok"
+        if not isinstance(score, (int, float)) or not 0 <= score <= 100:
+            return False, "评分缺失或越界"
+        if category == "too_strict" and score < 45:
+            return False, "该给合理分数却压得过低"
+        if category == "too_lenient" and score > 90:
+            return False, "不该给高分却过于宽松"
+        return True, "评分在合理区间"
+
+    expected = category == "should_followup"
+    question = follow.get("followUp")
+    if expected and not question:
+        return False, "该追问但没有追问"
+    if not expected and question:
+        return False, "不该追问却追问"
+    if follow.get("shouldFollowUp") is not None and bool(follow["shouldFollowUp"]) != expected:
+        return False, "shouldFollowUp 与类别预期不一致"
+    if question:
+        if len(question) > 60:
+            return False, "followUp 超过 60 字"
+        span = follow.get("citeSpan") or {}
+        quote = str(span.get("quote", "")).strip()
+        if quote and quote not in answer:
+            return False, "citeSpan.quote 不是当前回答原文"
+        previous = {
+            str(turn.get("question", "")).strip()
+            for turn in (item.get("turns") or [])
+            if isinstance(turn, dict)
+        }
+        if question.strip() in previous:
+            return False, "followUp 重复历史问题"
+    return True, "追问边界通过"
 
 
 def _load_smoke_cases() -> list[dict]:

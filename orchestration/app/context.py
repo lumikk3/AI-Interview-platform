@@ -29,13 +29,24 @@ def estimate_tokens(text: str | None) -> int:
 
 
 def clip(text: str | None, max_tokens: int) -> str:
-    if not text:
+    """按 token 估算裁剪，而不是按字符数裁剪。
+
+    中文 1 字约 1 token、英文约 4 字符 1 token，直接按字符截断会让英文场景
+    远低于预算，也会让“总预算 4200”的断言与真实 prompt 不一致。
+    """
+    if not text or max_tokens <= 0:
         return ""
     if estimate_tokens(text) <= max_tokens:
         return text
-    # 中文场景按字符截断比按字节安全；结尾保留省略号以说明发生了裁剪。
-    clipped = text[: max(0, max_tokens - 1)].rstrip()
-    return clipped + "…"
+    # 二分找最长可容纳前缀，保留省略号说明发生裁剪。
+    low, high = 0, len(text)
+    while low < high:
+        middle = (low + high + 1) // 2
+        if estimate_tokens(text[:middle] + "…") <= max_tokens:
+            low = middle
+        else:
+            high = middle - 1
+    return text[:low].rstrip() + "…"
 
 
 def degrade_context(
@@ -84,3 +95,24 @@ def degrade_context(
                 if on_degrade:
                     on_degrade(field)
     return result
+
+
+def context_report(
+    context: dict[str, str],
+    *,
+    budget: TokenBudget = TokenBudget(),
+    total_limit: int | None = None,
+    degraded_fields: list[str] | None = None,
+) -> dict[str, object]:
+    """返回可检查的预算报告：只写计数与字段名，不写业务原文。"""
+    tokens = {field: estimate_tokens(value) for field, value in context.items()}
+    limit = budget.total if total_limit is None else total_limit
+    return {
+        "tokens": tokens,
+        "promptTokens": sum(tokens.values()),
+        "outputReserve": budget.output,
+        "total": sum(tokens.values()) + budget.output,
+        "limit": limit,
+        "degradedFields": list(dict.fromkeys(degraded_fields or [])),
+        "withinBudget": sum(tokens.values()) + budget.output <= limit,
+    }

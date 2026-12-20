@@ -50,8 +50,14 @@ def _schema(payload: Any, schema: type[BaseModel]) -> BaseModel:
         raise OutputValidationError(f"Schema 校验失败: {str(exc)[:240]}") from exc
 
 
-def _followup_rules(payload: FollowUpDecision, history: list[dict[str, str]]) -> None:
+def _followup_rules(payload: FollowUpDecision, history: list[dict[str, str]],
+                    answer: str = "") -> None:
     question = (payload.followUp or "").strip()
+    expected = bool(question)
+    if payload.shouldFollowUp is not None and payload.shouldFollowUp != expected:
+        raise OutputValidationError(
+            f"规则校验失败: shouldFollowUp={payload.shouldFollowUp} 与 followUp={question!r} 不一致"
+        )
     if not question:
         return
     if len(question) > 60:
@@ -64,6 +70,13 @@ def _followup_rules(payload: FollowUpDecision, history: list[dict[str, str]]) ->
     }
     if normalized in previous:
         raise OutputValidationError("规则校验失败: followUp 重复了历史问题")
+    cite = payload.citeSpan
+    if cite is not None and cite.quote.strip():
+        quote = cite.quote.strip()
+        if quote not in (answer or ""):
+            raise OutputValidationError("一致性校验失败: citeSpan.quote 未逐字出现在当前回答中")
+        if cite.end < cite.start or cite.end > max(len(answer or ""), 1):
+            raise OutputValidationError("一致性校验失败: citeSpan 起止位置越界")
 
 
 def _evaluation_rules(payload: EvaluationOutput, transcript: str) -> None:
@@ -114,7 +127,7 @@ async def validate_and_repair(
     try:
         parsed = _schema(initial, schema)
         if kind == "follow_up":
-            _followup_rules(parsed, history)  # type: ignore[arg-type]
+            _followup_rules(parsed, history, transcript)  # type: ignore[arg-type]
         else:
             _evaluation_rules(parsed, transcript)  # type: ignore[arg-type]
         return parsed, None, ValidationReport(schema="ok", rules="ok", consistency="ok")
@@ -125,7 +138,7 @@ async def validate_and_repair(
     result = await llm.invoke(system=system, user=repair_user, schema=schema)
     repaired = _schema(result.payload, schema)
     if kind == "follow_up":
-        _followup_rules(repaired, history)  # type: ignore[arg-type]
+        _followup_rules(repaired, history, transcript)  # type: ignore[arg-type]
     else:
         _evaluation_rules(repaired, transcript)  # type: ignore[arg-type]
     return repaired, result, ValidationReport(

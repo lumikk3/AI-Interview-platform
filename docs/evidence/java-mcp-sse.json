@@ -1,0 +1,194 @@
+{
+  "follow": {
+    "status": 200,
+    "body": {
+      "operation": "follow_up",
+      "interrupted": false,
+      "threadId": "sse:1:1",
+      "followUp": {
+        "shouldFollowUp": null,
+        "followUp": "能否结合具体场景说明你在“如何设计幂等？”中的做法和结果？",
+        "reason": "LLM 不可用，采用确定性追问降级",
+        "citeSpan": null
+      },
+      "evaluation": null,
+      "rawResponse": "",
+      "degraded": true,
+      "degradationReason": "Python LLM 未配置，使用确定性降级",
+      "validation": null,
+      "context": {
+        "tokens": {
+          "system": 29,
+          "jd": 7,
+          "history": 46,
+          "retrieval": 7,
+          "answer": 34
+        },
+        "promptTokens": 123,
+        "outputReserve": 400,
+        "total": 523,
+        "limit": 4200,
+        "degradedFields": [],
+        "withinBudget": true
+      },
+      "trace": [
+        {
+          "step": "supervise",
+          "agent": "supervisor",
+          "tool": null,
+          "latencyMs": 0,
+          "tokenEstimate": 0,
+          "digest": "sha256:83d829acc907"
+        },
+        {
+          "step": "load_context",
+          "agent": "supervisor",
+          "tool": null,
+          "latencyMs": 0,
+          "tokenEstimate": 0,
+          "digest": "sha256:47abe69e686b"
+        },
+        {
+          "step": "retrieve",
+          "agent": "retriever",
+          "tool": "mcp",
+          "latencyMs": 126,
+          "tokenEstimate": 0,
+          "digest": "sha256:55fd5402b454"
+        },
+        {
+          "step": "context",
+          "agent": "supervisor",
+          "tool": null,
+          "latencyMs": 126,
+          "tokenEstimate": 123,
+          "digest": "sha256:2686981553fa"
+        },
+        {
+          "step": "followup",
+          "agent": "interviewer",
+          "tool": null,
+          "latencyMs": 1,
+          "tokenEstimate": 34,
+          "digest": "sha256:1e4ab012f2ff"
+        },
+        {
+          "step": "emit",
+          "agent": "supervisor",
+          "tool": null,
+          "latencyMs": 0,
+          "tokenEstimate": 0,
+          "digest": "sha256:0c9e2052d2f8"
+        }
+      ]
+    }
+  },
+  "evaluate": {
+    "status": 200,
+    "body": {
+      "operation": "evaluate",
+      "interrupted": false,
+      "threadId": "sse:2:0",
+      "followUp": null,
+      "evaluation": {
+        "overallScore": 47.6,
+        "scores": {
+          "relevance": 52.0,
+          "completeness": 42.0,
+          "professionalism": 50.0,
+          "starStructure": 46.0,
+          "logic": 48.0
+        },
+        "delivery": {
+          "speechRateCharactersPerMinute": 0.0,
+          "pauseCount": 0,
+          "totalPauseSeconds": 0.0,
+          "fillerWordCount": 0
+        },
+        "improvementSuggestions": [
+          "补充具体场景、动作与量化结果。",
+          "按 STAR 结构补齐任务、行动和结果。"
+        ],
+        "sampleAnswer": "我会用唯一键和状态机保证重复请求不会重复执行，最终失败率降到千分之五。",
+        "evidence": []
+      },
+      "rawResponse": "",
+      "degraded": true,
+      "degradationReason": "Python LLM 未配置，使用确定性降级",
+      "validation": null,
+      "context": {
+        "tokens": {
+          "system": 29,
+          "jd": 3,
+          "history": 10,
+          "retrieval": 6,
+          "answer": 34
+        },
+        "promptTokens": 82,
+        "outputReserve": 400,
+        "total": 482,
+        "limit": 4200,
+        "degradedFields": [],
+        "withinBudget": true
+      },
+      "trace": [
+        {
+          "step": "supervise",
+          "agent": "supervisor",
+          "tool": null,
+          "latencyMs": 0,
+          "tokenEstimate": 0,
+          "digest": "sha256:e75ab587cb8a"
+        },
+        {
+          "step": "load_context",
+          "agent": "supervisor",
+          "tool": null,
+          "latencyMs": 0,
+          "tokenEstimate": 0,
+          "digest": "sha256:403e35206db7"
+        },
+        {
+          "step": "retrieve",
+          "agent": "retriever",
+          "tool": "mcp",
+          "latencyMs": 15,
+          "tokenEstimate": 0,
+          "digest": "sha256:e859ef0fb17d"
+        },
+        {
+          "step": "context",
+          "agent": "supervisor",
+          "tool": null,
+          "latencyMs": 15,
+          "tokenEstimate": 82,
+          "digest": "sha256:7dc6d9b2ab8d"
+        },
+        {
+          "step": "followup",
+          "agent": "interviewer",
+          "tool": null,
+          "latencyMs": 0,
+          "tokenEstimate": 0,
+          "digest": "sha256:ae79b4344998"
+        },
+        {
+          "step": "evaluate",
+          "agent": "judge",
+          "tool": null,
+          "latencyMs": 0,
+          "tokenEstimate": 34,
+          "digest": "sha256:9cf07ddbe084"
+        },
+        {
+          "step": "emit",
+          "agent": "supervisor",
+          "tool": null,
+          "latencyMs": 0,
+          "tokenEstimate": 0,
+          "digest": "sha256:d526dcf90179"
+        }
+      ]
+    }
+  }
+}

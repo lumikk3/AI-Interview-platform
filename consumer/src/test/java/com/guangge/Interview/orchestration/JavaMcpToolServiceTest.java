@@ -19,8 +19,11 @@ import com.guangge.Interview.resume.ResumeLibraryRepository;
 import org.mockito.Mockito;
 
 import java.time.Instant;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.Optional;
-import java.util.UUID;import java.util.List;
+import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -59,6 +62,13 @@ class JavaMcpToolServiceTest {
     }
 
     @Test
+    void chineseQueryTokensIncludeBigramsForRecall() {
+        List<String> tokens = JavaMcpToolService.queryTokens("请介绍一次幂等设计");
+        assertTrue(tokens.contains("幂等"));
+        assertTrue(tokens.size() <= 24);
+    }
+
+    @Test
     void questionPointsAreLimitedToThree() {
         List<String> points = JavaMcpToolService.extractPoints(
                 "第一点需要足够长；第二点需要足够长；第三点需要足够长；第四点需要足够长");
@@ -84,6 +94,25 @@ class JavaMcpToolServiceTest {
         assertEquals(1, ((List<?>) result.get("chunks")).size());
         Mockito.verify(resumes).findAllByOwnerIdOrderByUpdatedAtDesc("owner-a");
         Mockito.verify(resumes, Mockito.never()).findAllByOwnerIdOrderByUpdatedAtDesc("owner-b");
+    }
+
+    @Test
+    void toolPayloadIsCappedToConfiguredBudget() {
+        JavaMcpToolService service = new JavaMcpToolService(
+                null, null, null, null, null, null, null, null, 4200, 500);
+        Map<String, Object> payload = new LinkedHashMap<>();
+        payload.put("status", "ok");
+        payload.put("stdout", "输".repeat(5000));
+        payload.put("stderr", "错".repeat(5000));
+        payload.put("compileOutput", "编".repeat(5000));
+
+        Map<String, Object> capped = service.capPayload(payload);
+
+        int total = capped.entrySet().stream()
+                .mapToInt(entry -> entry.getKey().length() + String.valueOf(entry.getValue()).length())
+                .sum();
+        assertTrue(total <= 4200, "tool payload must respect 4200-char budget, was " + total);
+        assertTrue(((String) capped.get("stdout")).endsWith("…"));
     }
 
     @Test

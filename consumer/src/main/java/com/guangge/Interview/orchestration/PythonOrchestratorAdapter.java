@@ -97,6 +97,7 @@ public class PythonOrchestratorAdapter implements PracticeFollowUpProvider, Eval
         followUp.put("sessionId", blank(context.sessionId()));
         followUp.put("answerId", blank(context.answerId()));
         followUp.put("resumeName", context.resumeName());
+        followUp.put("weaknessTop3", context.weaknessTop3() == null ? List.of() : context.weaknessTop3());
         followUp.put("turns", context.turns() == null ? List.of() : context.turns().stream()
                 .map(turn -> Map.of("question", blank(turn.question()), "answer", blank(turn.answer())))
                 .toList());

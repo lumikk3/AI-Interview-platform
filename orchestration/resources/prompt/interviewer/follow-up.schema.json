@@ -2,9 +2,20 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
   "additionalProperties": false,
-  "required": ["followUp", "reason"],
+  "required": ["shouldFollowUp", "followUp", "reason"],
   "properties": {
+    "shouldFollowUp": {"type": "boolean"},
     "followUp": {"type": ["string", "null"], "maxLength": 60},
-    "reason": {"type": ["string", "null"], "maxLength": 200}
+    "reason": {"type": ["string", "null"], "maxLength": 200},
+    "citeSpan": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "required": ["quote", "start", "end"],
+      "properties": {
+        "quote": {"type": "string", "maxLength": 300},
+        "start": {"type": "integer", "minimum": 0},
+        "end": {"type": "integer", "minimum": 0}
+      }
+    }
   }
 }

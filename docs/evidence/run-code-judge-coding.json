@@ -1,0 +1,9 @@
+{
+  "status": "passed",
+  "passedCases": 1,
+  "totalCases": 1,
+  "runtimeMs": 696,
+  "stdout": "hello",
+  "stderr": "",
+  "compileOutput": ""
+}

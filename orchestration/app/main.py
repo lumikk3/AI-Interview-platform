@@ -61,6 +61,7 @@ def _extract_response(request: OrchestratorRequest, state: dict[str, Any]) -> Or
             degraded=state.get("degraded", False),
             degradationReason=state.get("degradation_reason"),
             validation=state.get("validation_report"),
+            context=state.get("context_report"),
             trace=trace,
         )
     return OrchestratorResponse(
@@ -71,6 +72,7 @@ def _extract_response(request: OrchestratorRequest, state: dict[str, Any]) -> Or
         degraded=state.get("degraded", False),
         degradationReason=state.get("degradation_reason"),
         validation=state.get("validation_report"),
+        context=state.get("context_report"),
         trace=trace,
     )
 

@@ -17,6 +17,13 @@ class Settings(BaseSettings):
     llm_timeout_seconds: float = 3.0
     decision_timeout_seconds: float = 3.5
 
+    # 独立 judge：必须与生成模型不同源；未配置时 full 只能 not_run。
+    judge_base_url: str | None = None
+    judge_api_key: str | None = None
+    judge_model: str = "qwen-plus-judge"
+    judge_timeout_seconds: float = 3.0
+    judge_pass_score: float = 60.0
+
     mcp_transport: str = "streamable_http"
     mcp_server_url: str = "http://127.0.0.1:8088/mcp"
     mcp_stdio_command: str = "py"

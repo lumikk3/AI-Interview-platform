@@ -1,6 +1,6 @@
 # LangGraph + MCP 灰度迁移验收清单
 
-> 定位：可运行、可回滚、有确定性评测证据的简历展示版。本次展示版控制在 1 个工作日内完成。
+> 定位：可运行、可回滚、有真实 MCP/沙箱/评测证据的增量改造样板。详细命令与输出见 [VERIFICATION.md](VERIFICATION.md)。
 
 ## 调用链与状态边界
 
@@ -14,48 +14,47 @@
 Vue → Java → 内部 HTTP → Python LangGraph → MCP client → Java MCP server
 ```
 
-## 本轮真实验收结果
+## 本轮真实验收结果（2026-12-21）
 
-- Java 全量测试：`.\mvnw.cmd -pl consumer -am test`，`385 tests, 0 failures, 0 errors, 20 skipped`，`BUILD SUCCESS`。
-- Python：`uv sync --extra dev` 成功；`uv run pytest -q` 为 `36 passed, 1 warning`，其中新增测试覆盖 Schema → 规则 → 一致性 → repair 最多一次，以及 repair 后仍失败时的确定性降级。
-- 工具契约：`uv run python verify_tools_contract.py` 返回 `status=ok`；Java MCP 工具、Python client 与 `docs/tools.json` 的名称和 camelCase 参数一致。
-- Python 静态检查：`uv run ruff check app tests` 返回 `All checks passed!`；边界兜底的宽异常捕获以具名 `noqa` 注释说明，不改变确定性降级语义。
-- 行为数据集：`agent_cases.jsonl` 共 30 例，6 类各 5 例；`smoke_cases.jsonl` 固定 8 例。
-- smoke：执行 `uv run python evaluate.py --mode smoke`，Schema + 确定性规则断言 `8/8`，`passRate=1.0`、`gatePassed=true`、`llmIntegrated=false`。通过 monkeypatch 构造 `3/8` 结果时，真实执行 `evaluate.main()` 返回 `SMOKE_FAIL_EXIT=1`；CI 已接入该门禁。
-- full：保留 Markdown 报告生成逻辑；当前没有独立 judge provider，真实状态为 `not_run`，没有伪造模型通过率。
-- 前端：已执行 `npm test -- --run`（`163 passed`）与 `npm run build`（成功，仅有既存的大 chunk 警告）。
-- Compose：`docker compose config --quiet` 与 `docker compose --profile full config --quiet` 均通过；orchestrator 只在 `full` profile 启动、依赖 backend `service_healthy`，容器内 SSE 地址为 `http://backend:8088/sse`。
-- Java 启动：Windows + JDK 21 连接临时 PostgreSQL `jdbc:postgresql://127.0.0.1:55432/interview` 启动成功；Flyway 完成 22 个迁移，日志显示 `Registered tools: 3`，`/actuator/health` 返回 `UP`。
-- MCP/SSE：Python 编排服务使用持久 SSE 会话连接 `http://127.0.0.1:8088/sse`，Java 收到 `/sse` 与 `/mcp/message` 请求，图启动日志为 `orchestration graph ready, mcp=sse`。
-- 只读工具：带 `resumeName` 的追问触发 `search_resume_chunks`，evaluate 的检索节点触发 `search_question_bank`，均经真实 SSE MCP 会话调用；临时库无业务 seed 数据，因此结果为空。
-- Python HTTP：follow_up、evaluate 均完成一次确定性降级决策；evaluate 返回结构化评分，`degraded=true`。
-- interrupt/resume：`thread_id=verify:interrupt:1` 首次返回 `interrupted=true`；`POST /v1/decisions/verify:interrupt:1/resume` 使用 `Command(resume=...)` 恢复后 trace 中 `load_context/retrieve/followup/emit` 各一次，没有重复执行已完成节点。
-- MCP 降级：将 MCP 地址指向不可达端口后，初始化在 1.5 秒超时并记录 `MCP 初始化失败或超时，图以降级模式启动`；HTTP follow_up 仍返回 200 与确定性追问，`degraded=true`。
-- 回滚边界：`PRACTICE_ORCHESTRATOR_ENABLED=false` 的 Java 实例启动成功且 health 为 `UP`；`PythonOrchestratorAdapter` 不注册，`PythonOrchestratorRollbackTest` 通过。
-- `run_code_judge` 未真实执行副作用判题；`JavaMcpToolServiceTest` 已覆盖租约拒绝时不进入沙箱、硬超时返回 `Gateway Timeout`，并覆盖题库题干 300 字、要点 3 条、简历片段 600 字裁剪和 owner 隔离查询。
-- 临时数据库：本轮创建的 `ai-interview-pg-verify` 已停止并删除，`55432` 端口已释放；未删除 Docker volume、业务数据、工作区文件或未提交代码。
+- **Java 全量测试**：`.\mvnw.cmd -pl consumer -am test`，`387 tests, 0 failures, 0 errors, 20 skipped`，`BUILD SUCCESS`。
+- **Python**：`uv run pytest -q` 为 `59 passed, 1 warning`；`uv run ruff check app tests evaluate.py verify_tools_contract.py` 全过。
+- **工具契约**：`verify_tools_contract.py` 返回 `status=ok`；校验名称、参数类型和 required，不只是名称。
+- **行为数据集**：`agent_cases.jsonl` 30 例（6 类各 5 例）；`smoke_cases.jsonl` 固定 8 例。
+- **smoke**：`8/8`，`passRate=1.0`、`gatePassed=true`、`llmIntegrated=false`；低于 90% 返回非零并阻断。
+- **full / consistency**：无真实生成模型 + 独立 judge 凭证，明确 `not_run`，未伪造模型通过率。
+- **Java 启动**：Windows + JDK 21.0.11 连接临时 pgvector `jdbc:postgresql://127.0.0.1:55432/interview` 成功；Flyway 22 个迁移；`Registered tools: 3`；`/actuator/health=UP`。
+- **MCP/SSE**：Python 持久 SSE 连接 `http://127.0.0.1:8088/sse`，Java 收到 `/sse` 与 `/mcp/message`；图启动日志 `orchestration graph ready, mcp=sse`。
+- **只读工具**：seed 数据后 `search_resume_chunks` / `search_question_bank` 经真实 SSE 调用返回片段，`context.retrieval` 60/66 tokens。
+- **真实判题**：`run_code_judge` 通过 MCP 调用 Java Docker 沙箱执行 Python 代码，`passedCases=1/1, runtimeMs=696, stdout=hello`；选择题也通过。
+- **interrupt/resume**：首次 `interrupted=true`；`POST /v1/decisions/{thread_id}/resume` 使用 `Command(resume=...)` 恢复，trace 不重复已完成节点。
+- **MCP 降级**：MCP 指向不可达端口后，follow_up 仍 HTTP 200 + `degraded=true`，降级原因合并 `McpToolError` 与 LLM 未配置。
+- **回滚**：`PRACTICE_ORCHESTRATOR_ENABLED=false` 启动 health `UP`；`PythonOrchestratorRollbackTest` 验证 adapter 不注册。
+- **Compose**：默认与 full profile 的 `config` 解析通过；镜像构建因当前网络无法访问 Docker Hub 未完成。
+
+证据目录：[`docs/evidence/`](evidence/)。
 
 ## 超时与部署核对
 
 - Java 外层请求预算 5000ms，HTTP 读超时 3500ms。
 - Python 编排决策 3500ms，LLM 3000ms，MCP tool 1500ms，Java tool 硬超时 1500ms。
-- 评估节点使用 `temperature=0`。
-- 开发配置支持 stdio；Docker Compose 使用 SSE。
-- backend/orchestrator 默认只绑定 `127.0.0.1`，nginx 不转发 MCP 路径，Java MCP endpoint 没有单独向公网暴露。
+- 评估节点使用 `temperature=0`；judge 独立 provider、温度 0、两次取中位数。
+- 开发使用 Streamable HTTP/SSE；Docker Compose 使用 SSE。Python MCP client 支持 stdio，但 **Java 侧未交付 stdio launcher**，不再声称已验证。
+- backend/orchestrator 默认只绑定 `127.0.0.1`，nginx 不转发 MCP 路径，MCP endpoint 不单独向公网暴露。
 - compose healthcheck 使用 YAML 数组字符串形式，配置解析通过。
 
 ## 已知边界与尚未联调
 
-- **降级链路已验证，真实 LLM 未联调。** 没有有效 DashScope/LLM 凭证，未执行真实模型出题、追问或评分。
-- 未生成真实模型通过率、LLM-as-judge 通过率、5 次评分一致性均值和方差；只验证了确定性评测门禁和一致性计算工具。
-- LLM-as-judge 尚未接入与生成模型不同源的独立 judge provider，也未执行 10% 人工抽检。
-- `run_code_judge` 的真实 Docker 沙箱判题未调用；不要用单测替代“真实判题已联调”的表述。
-- Docker 容器间完整 Vue → Java → Python → MCP → Java 端到端链路未启动验证；已完成本机真实 SSE 握手、HTTP 闭环和 Compose 配置解析。
-- 当前 Spring AI SSE server 对额外独立 SSE client 的并发/会话生命周期处理有限；本轮第二个独立 client 被 `Session terminated`。Python 编排服务自身的持久 MCP 会话正常，演示应复用服务级会话。
-- 生产级容灾、Redis TTL checkpointer、K8s、压测和夜间调度平台不在本次范围。
+- **真实 LLM 未联调**：没有有效 DashScope/LLM 凭证，未执行真实模型出题、追问或评分；所有决策为确定性降级。
+- **full/一致性/独立 judge 未执行**：`PYTHON_JUDGE_*` 未配置；10% 人工抽检样本未填写。
+- **全容器链路未启动**：Docker Hub 拉取 base image 网络超时；本机 Java + Python + SSE MCP + Docker 沙箱已真实验证。
+- 当前 Spring AI SSE server 对额外独立 SSE client 的并发/会话生命周期有限；演示应复用服务级会话，MCP 失败演示用独立端口，避免打断主会话。
+- Redis TTL checkpointer、K8s、压测、夜间调度平台不在本次范围。
+- 临时数据库/容器属于本机验收环境，不作为生产部署；生产需按 [docs/DEPLOYMENT.md](DEPLOYMENT.md) 配置。
 
-## 演示入口
+## 验收入口
 
-- 增量改造方案书（现状、差距、执行顺序）：[PROJECT-PLAN.md](PROJECT-PLAN.md)
+- 增量方案书：[PROJECT-PLAN.md](PROJECT-PLAN.md)
 - 架构：[ORCHESTRATION.md](ORCHESTRATION.md)
-- 2 分钟演示：[DEMO-2MIN.md](DEMO-2MIN.md)
+- 3 分钟演示：[DEMO-3MIN.md](DEMO-3MIN.md)
+- 评测边界：[EVALUATION.md](EVALUATION.md)
+- 本轮验证记录：[VERIFICATION.md](VERIFICATION.md)

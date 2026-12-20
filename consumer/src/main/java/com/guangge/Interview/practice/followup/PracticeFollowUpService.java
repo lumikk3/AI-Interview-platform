@@ -1,6 +1,8 @@
 package com.guangge.Interview.practice.followup;
 
 import com.guangge.Interview.analysis.AsrProvider;
+import com.guangge.Interview.jobradar.WeakPointService;
+import com.guangge.Interview.jobradar.WeakPointView;
 import com.guangge.Interview.practice.dto.PracticeFollowUpView;
 import com.guangge.Interview.practice.dto.PracticeQuestion;
 import com.guangge.Interview.practice.entity.PracticeAnswerEntity;
@@ -15,6 +17,7 @@ import com.guangge.Interview.quota.ModelLease;
 import com.guangge.Interview.util.LogSanitizer;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.Resource;
 import org.springframework.http.HttpStatus;
@@ -63,6 +66,13 @@ public class PracticeFollowUpService {
     private final PracticeSessionService sessionService;
     private final ModelCallGuard modelCalls;
     private final long timeoutMs;
+    /** 弱项来自 Java 业务库；没有该 bean 时（单测/裁剪环境）返回空，不伪造长期记忆。 */
+    private WeakPointService weakPoints;
+
+    @Autowired(required = false)
+    void setWeakPoints(WeakPointService weakPoints) {
+        this.weakPoints = weakPoints;
+    }
 
     public PracticeFollowUpService(
             PracticeSessionRepository sessions,
@@ -149,11 +159,12 @@ public class PracticeFollowUpService {
                                             String transcript, int nextRound) {
         String rootQuestion = questions.questionText(session.getQuestionsJson(), answer.getQuestionId());
         int rootIndex = PracticeQuestionCatalog.rootIndexOf(questionList, answeredIndex);
+        List<String> weaknesses = weaknessTop3(session.getOwnerId());
         if (answeredIndex < 0 || rootIndex < 0) {
             return new PracticeFollowUpContext(session.getRole(), session.getJobDescription(),
                     rootQuestion, List.of(new PracticeFollowUpContext.Turn(rootQuestion, transcript)), nextRound,
                     session.getOwnerId(), session.getId().toString(), answer.getId().toString(),
-                    session.getResumeName());
+                    session.getResumeName(), weaknesses);
         }
 
         Map<Integer, String> transcripts = new HashMap<>();
@@ -170,7 +181,25 @@ public class PracticeFollowUpService {
         }
         return new PracticeFollowUpContext(session.getRole(), session.getJobDescription(),
                 rootQuestion, turns, nextRound, session.getOwnerId(), session.getId().toString(),
-                answer.getId().toString(), session.getResumeName());
+                answer.getId().toString(), session.getResumeName(), weaknesses);
+    }
+
+    private List<String> weaknessTop3(String ownerId) {
+        if (weakPoints == null || ownerId == null || ownerId.isBlank()) return List.of();
+        try {
+            Object items = weakPoints.list(ownerId, null, "open", 0, 3).get("items");
+            if (!(items instanceof List<?> list)) return List.of();
+            return list.stream()
+                    .filter(WeakPointView.class::isInstance)
+                    .map(WeakPointView.class::cast)
+                    .map(WeakPointView::topic)
+                    .filter(topic -> topic != null && !topic.isBlank())
+                    .limit(3)
+                    .toList();
+        } catch (RuntimeException exception) {
+            log.warn("读取长期弱项失败，追问继续但不注入长期记忆: {}", exception.getClass().getSimpleName());
+            return List.of();
+        }
     }
 
     /** 优先用分析已经转写好的文本；没有就现转一次（这是"当场追问"的代价）。 */

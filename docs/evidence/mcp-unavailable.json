@@ -1,0 +1,84 @@
+{
+  "status": 200,
+  "body": {
+    "operation": "follow_up",
+    "interrupted": false,
+    "threadId": "degrade:1:1",
+    "followUp": {
+      "shouldFollowUp": null,
+      "followUp": "能否结合具体场景说明你在“请介绍一次幂等设计”中的做法和结果？",
+      "reason": "LLM 不可用，采用确定性追问降级",
+      "citeSpan": null
+    },
+    "evaluation": null,
+    "rawResponse": "",
+    "degraded": true,
+    "degradationReason": "Python LLM 未配置，使用确定性降级",
+    "validation": null,
+    "context": {
+      "tokens": {
+        "system": 29,
+        "jd": 3,
+        "history": 49,
+        "retrieval": 7,
+        "answer": 34
+      },
+      "promptTokens": 122,
+      "outputReserve": 400,
+      "total": 522,
+      "limit": 4200,
+      "degradedFields": [],
+      "withinBudget": true
+    },
+    "trace": [
+      {
+        "step": "supervise",
+        "agent": "supervisor",
+        "tool": null,
+        "latencyMs": 0,
+        "tokenEstimate": 0,
+        "digest": "sha256:83d829acc907"
+      },
+      {
+        "step": "load_context",
+        "agent": "supervisor",
+        "tool": null,
+        "latencyMs": 0,
+        "tokenEstimate": 0,
+        "digest": "sha256:33c7c095e98b"
+      },
+      {
+        "step": "retrieve",
+        "agent": "retriever",
+        "tool": "mcp",
+        "latencyMs": 0,
+        "tokenEstimate": 0,
+        "digest": "sha256:f5ba6353e8e9"
+      },
+      {
+        "step": "context",
+        "agent": "supervisor",
+        "tool": null,
+        "latencyMs": 0,
+        "tokenEstimate": 122,
+        "digest": "sha256:4f2d76754363"
+      },
+      {
+        "step": "followup",
+        "agent": "interviewer",
+        "tool": null,
+        "latencyMs": 0,
+        "tokenEstimate": 34,
+        "digest": "sha256:a31af3661b7a"
+      },
+      {
+        "step": "emit",
+        "agent": "supervisor",
+        "tool": null,
+        "latencyMs": 0,
+        "tokenEstimate": 0,
+        "digest": "sha256:0c9e2052d2f8"
+      }
+    ]
+  }
+}

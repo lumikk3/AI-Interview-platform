@@ -8,6 +8,7 @@ import org.springframework.util.StringUtils;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.http.HttpStatus;
 
+import java.util.LinkedHashMap;
 import java.util.Map;
 
 /** Java MCP tools 与 Python client 使用同名同参契约。 */
@@ -43,11 +44,15 @@ public class JavaMcpTools {
         require(questionId, "questionId");
         var result = tools.runCodeJudge(ownerId, sessionId, questionId, language, source,
                 Boolean.TRUE.equals(visibleOnly));
-        return Map.of("status", result.status(), "passedCases", result.passedCases(),
-                "totalCases", result.totalCases(), "runtimeMs", result.runtimeMs(),
-                "stdout", result.stdout() == null ? "" : result.stdout(),
-                "stderr", result.stderr() == null ? "" : result.stderr(),
-                "compileOutput", result.compileOutput() == null ? "" : result.compileOutput());
+        Map<String, Object> payload = new LinkedHashMap<>();
+        payload.put("status", result.status());
+        payload.put("passedCases", result.passedCases());
+        payload.put("totalCases", result.totalCases());
+        payload.put("runtimeMs", result.runtimeMs());
+        payload.put("stdout", JavaMcpToolService.truncate(result.stdout(), 600));
+        payload.put("stderr", JavaMcpToolService.truncate(result.stderr(), 600));
+        payload.put("compileOutput", JavaMcpToolService.truncate(result.compileOutput(), 1200));
+        return tools.capPayload(payload);
     }
 
     @McpTool(name = "search_resume_chunks", description = "Search owner resume chunks; max 3")

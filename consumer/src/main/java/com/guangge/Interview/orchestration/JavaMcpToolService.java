@@ -90,11 +90,15 @@ public class JavaMcpToolService {
         toolExecutor.shutdownNow();
     }
 
-    /** 题库检索返回最多 5 条，题干 <=300 字、要点 <=3 条。 */
+    /** 题库检索返回最多 5 条，题干 <=300 字、要点 <=3 条；和判题一样受 1.5s 硬超时保护。 */
     public Map<String, Object> searchQuestionBank(String ownerId, String query, int limit) {
         if (ownerId == null || ownerId.isBlank()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "ownerId is required");
         }
+        return withTimeout(() -> searchQuestionBankInternal(ownerId, query, limit));
+    }
+
+    private Map<String, Object> searchQuestionBankInternal(String ownerId, String query, int limit) {
         if (query == null || query.isBlank()) return Map.of("items", List.of());
         List<PracticeQuestion> all = practiceSessions.findAllByOwnerIdOrderByCreatedAtDesc(ownerId).stream()
                 .limit(20)
@@ -146,11 +150,16 @@ public class JavaMcpToolService {
         }
     }
 
-    /** 简历分块检索：仅按 owner 与简历标题定位，返回最多 3 段。 */
+    /** 简历分块检索：仅按 owner 与简历标题定位，返回最多 3 段；同样受硬超时保护。 */
     public Map<String, Object> searchResumeChunks(String ownerId, String resumeName, String query, int limit) {
         if (ownerId == null || ownerId.isBlank()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "ownerId is required");
         }
+        return withTimeout(() -> searchResumeChunksInternal(ownerId, resumeName, query, limit));
+    }
+
+    private Map<String, Object> searchResumeChunksInternal(String ownerId, String resumeName,
+                                                           String query, int limit) {
         List<ResumeEntity> candidates = resumes.findAllByOwnerIdOrderByUpdatedAtDesc(ownerId).stream()
                 .filter(resume -> resumeName == null || resumeName.isBlank()
                         || resumeName.equals(resume.getTitle()) || resumeName.equals(resume.getFileName()))
@@ -169,6 +178,46 @@ public class JavaMcpToolService {
                 .toList());
     }
 
+    /** 工具输出总预算：Python Prompt 只有 4200 token，不允许单个工具回包无限增长。 */
+    public Map<String, Object> capPayload(Map<String, Object> payload) {
+        Map<String, Object> capped = new LinkedHashMap<>(payload);
+        int total = payloadChars(capped);
+        while (total > maxContextChars) {
+            String key = largestStringKey(capped);
+            if (key == null) break;
+            String value = String.valueOf(capped.get(key));
+            int excess = total - maxContextChars;
+            int target = Math.max(16, value.length() - excess);
+            if (target >= value.length()) target = Math.max(16, value.length() / 2);
+            capped.put(key, truncate(value, target));
+            int updated = payloadChars(capped);
+            if (updated >= total) break;
+            total = updated;
+        }
+        return capped;
+    }
+
+    private static int payloadChars(Map<String, Object> payload) {
+        int total = 0;
+        for (Map.Entry<String, Object> entry : payload.entrySet()) {
+            total += entry.getKey().length();
+            total += String.valueOf(entry.getValue()).length();
+        }
+        return total;
+    }
+
+    private static String largestStringKey(Map<String, Object> payload) {
+        String selected = null;
+        int length = -1;
+        for (Map.Entry<String, Object> entry : payload.entrySet()) {
+            if (entry.getValue() instanceof String value && value.length() > length) {
+                selected = entry.getKey();
+                length = value.length();
+            }
+        }
+        return selected;
+    }
+
     /** 由 Java 侧做结构化评分的最终兜底。 */
     public EvaluationResult validateEvaluation(EvaluationResult result, String transcript) {
         return evaluationValidator.validate(result, transcript);
@@ -183,13 +232,30 @@ public class JavaMcpToolService {
     }
 
     private static int score(String query, String text) {
-        if (text == null || text.isBlank()) return 0;
+        if (text == null || text.isBlank() || query == null || query.isBlank()) return 0;
         String lower = text.toLowerCase(Locale.ROOT);
         int score = 0;
-        for (String token : query.split("\\s+|[,，。;；]")) {
-            if (!token.isBlank() && lower.contains(token)) score += Math.min(5, token.length());
+        for (String token : queryTokens(query)) {
+            if (!token.isBlank() && lower.contains(token)) score += Math.min(4, token.length());
         }
         return score;
+    }
+
+    /** 中文没有空格，整句 contains 几乎永远匹配不到；用 2-gram 做保守召回。 */
+    static List<String> queryTokens(String query) {
+        List<String> tokens = new ArrayList<>();
+        for (String part : query.toLowerCase(Locale.ROOT).split("\\s+|[,，。;；、|]")) {
+            String value = part.strip();
+            if (value.isEmpty()) continue;
+            if (value.length() <= 2 || value.chars().allMatch(code -> code < 128)) {
+                tokens.add(value);
+                continue;
+            }
+            for (int index = 0; index + 2 <= value.length() && tokens.size() < 24; index++) {
+                tokens.add(value.substring(index, index + 2));
+            }
+        }
+        return tokens;
     }
 
     static List<String> extractPoints(String text) {

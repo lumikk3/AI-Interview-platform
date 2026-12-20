@@ -118,6 +118,34 @@ def test_cross_language_contract_is_exactly_the_unique_export():
     assert not (ROOT.parent / "docs" / "tools" / "tools.json").exists()
 
 
+def test_contract_types_and_required_match():
+    from verify_tools_contract import (
+        java_contract_details,
+        python_contract_details,
+        validate_contract,
+    )
+
+    contract = json.loads((ROOT.parent / "docs" / "tools.json").read_text("utf-8"))
+    assert validate_contract(
+        contract["tools"], java_contract_details(), python_contract_details()
+    ) == []
+    documented = contract["tools"]
+    assert documented["search_question_bank"]["parameters"]["limit"]["type"] == "integer"
+    assert documented["run_code_judge"]["parameters"]["visibleOnly"]["required"] is False
+
+
+def test_contract_mismatch_is_rejected():
+    from verify_tools_contract import validate_contract
+
+    documented = {
+        "demo": {"parameters": {"ownerId": {"type": "string", "required": True}}},
+    }
+    java = {"demo": {"parameters": {"ownerId": {"type": "string", "required": True}}}}
+    python = {"demo": {"parameters": {"ownerId": {"type": "integer", "required": True}}}}
+    errors = validate_contract(documented, java, python)
+    assert any("类型不一致" in error for error in errors)
+
+
 def test_total_budget_rejects_more_than_4200():
     import pytest
     with pytest.raises(ValueError, match="4200"):

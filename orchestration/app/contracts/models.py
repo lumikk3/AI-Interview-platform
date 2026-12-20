@@ -21,11 +21,23 @@ class FollowUpContext(BaseModel):
     answerId: str = Field(default="", max_length=64)
     ownerId: str = Field(default="", max_length=160)
     resumeName: str | None = Field(default=None, max_length=255)
+    # 长期记忆只接收 Java 业务侧已算好的 Top3，Python 不自行计算弱项。
+    weaknessTop3: list[str] = Field(default_factory=list, max_length=3)
+
+
+class CiteSpan(BaseModel):
+    """追问所依据的当前回答原文片段，必须逐字来自回答。"""
+
+    quote: str = Field(default="", max_length=300)
+    start: int = Field(default=0, ge=0)
+    end: int = Field(default=0, ge=0)
 
 
 class FollowUpDecision(BaseModel):
+    shouldFollowUp: bool | None = None
     followUp: str | None = Field(default=None, max_length=60)
     reason: str | None = Field(default=None, max_length=200)
+    citeSpan: CiteSpan | None = None
 
 
 class EvaluationInput(BaseModel):
@@ -102,4 +114,5 @@ class OrchestratorResponse(BaseModel):
     degraded: bool = False
     degradationReason: str | None = None
     validation: dict[str, Any] | None = None
+    context: dict[str, Any] | None = None
     trace: list[TraceItem] = Field(default_factory=list)

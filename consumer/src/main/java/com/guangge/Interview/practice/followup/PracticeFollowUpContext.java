@@ -17,17 +17,24 @@ public record PracticeFollowUpContext(
         String ownerId,
         String sessionId,
         String answerId,
-        String resumeName) {
+        String resumeName,
+        List<String> weaknessTop3) {
 
     public PracticeFollowUpContext(String role, String jobDescription, String rootQuestion,
                                    List<Turn> turns, int round) {
-        this(role, jobDescription, rootQuestion, turns, round, null, null, null, null);
+        this(role, jobDescription, rootQuestion, turns, round, null, null, null, null, List.of());
     }
 
     public PracticeFollowUpContext(String role, String jobDescription, String rootQuestion,
                                    List<Turn> turns, int round, String sessionId,
                                    String answerId, String resumeName) {
-        this(role, jobDescription, rootQuestion, turns, round, null, sessionId, answerId, resumeName);
+        this(role, jobDescription, rootQuestion, turns, round, null, sessionId, answerId, resumeName, List.of());
+    }
+
+    public PracticeFollowUpContext(String role, String jobDescription, String rootQuestion,
+                                   List<Turn> turns, int round, String ownerId, String sessionId,
+                                   String answerId, String resumeName) {
+        this(role, jobDescription, rootQuestion, turns, round, ownerId, sessionId, answerId, resumeName, List.of());
     }
 
     /** 一轮问答：问题 + 候选人的回答（语音转写，可能为空）。 */

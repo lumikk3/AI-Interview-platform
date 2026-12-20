@@ -3,8 +3,8 @@ from __future__ import annotations
 
 import pytest
 
-from app.contracts.models import EvaluationOutput, FollowUpDecision
-from app.validation import OutputValidationError, validate_and_repair
+from app.contracts.models import CiteSpan, EvaluationOutput, FollowUpDecision
+from app.validation import OutputValidationError, _followup_rules, validate_and_repair
 
 
 class LlmResult:
@@ -52,6 +52,42 @@ async def test_valid_followup_skips_repair():
     assert repaired is None
     assert report.repaired is False
     assert llm.calls == 0
+
+
+def test_should_followup_must_match_followup_presence():
+    with pytest.raises(OutputValidationError, match="shouldFollowUp"):
+        _followup_rules(
+            FollowUpDecision(shouldFollowUp=True, followUp=None, reason="矛盾"),
+            history=[],
+            answer="候选人回答",
+        )
+    with pytest.raises(OutputValidationError, match="shouldFollowUp"):
+        _followup_rules(
+            FollowUpDecision(shouldFollowUp=False, followUp="再问一句", reason="矛盾"),
+            history=[],
+            answer="候选人回答",
+        )
+
+
+def test_cite_span_must_be_verbatim_from_current_answer():
+    answer = "我通过唯一键和状态机保证幂等，最终失败率降到千分之五。"
+    with pytest.raises(OutputValidationError, match="citeSpan.quote"):
+        _followup_rules(
+            FollowUpDecision(shouldFollowUp=True, followUp="失败率怎么测的？", reason="缺证据",
+                             citeSpan=CiteSpan(quote="回答里没有这句", start=0, end=8)),
+            history=[], answer=answer,
+        )
+    with pytest.raises(OutputValidationError, match="越界"):
+        _followup_rules(
+            FollowUpDecision(shouldFollowUp=True, followUp="失败率怎么测的？", reason="缺证据",
+                             citeSpan=CiteSpan(quote="失败率降到千分之五", start=30, end=9999)),
+            history=[], answer=answer,
+        )
+    _followup_rules(
+        FollowUpDecision(shouldFollowUp=True, followUp="失败率怎么测的？", reason="缺证据",
+                         citeSpan=CiteSpan(quote="最终失败率降到千分之五", start=15, end=26)),
+        history=[], answer=answer,
+    )
 
 
 @pytest.mark.asyncio
