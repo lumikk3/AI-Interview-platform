@@ -20,7 +20,7 @@ Light-Interview 是一个开源 AI 面试训练系统：输入目标岗位、JD 
 >
 > 无需安装即可打开。已启用 HTTPS，可直接使用麦克风和摄像头进行录制练习。
 
-[![CI](https://github.com/xgwangdl/AI-Interview/actions/workflows/build.yml/badge.svg?branch=master)](https://github.com/xgwangdl/AI-Interview/actions/workflows/build.yml)
+[![CI](https://github.com/lumikk3/AI-Interview-platform/actions/workflows/build.yml/badge.svg?branch=master)](https://github.com/lumikk3/AI-Interview-platform/actions/workflows/build.yml)
 [![Backend tests](https://img.shields.io/badge/backend_tests-387-brightgreen.svg)](#工程质量)
 [![Frontend tests](https://img.shields.io/badge/frontend_tests-163-brightgreen.svg)](#工程质量)
 [![Java](https://img.shields.io/badge/Java-21-orange.svg)](https://adoptium.net/)
@@ -115,7 +115,7 @@ flowchart LR
 需要 Docker Desktop、Java 21、Maven、Node.js 和 Git。
 
 ```bash
-git clone https://github.com/xgwangdl/AI-Interview.git
+git clone https://github.com/lumikk3/AI-Interview-platform.git
 cd AI-Interview
 cp .env.example .env
 
@@ -178,11 +178,11 @@ PRACTICE_EVALUATION_PROVIDER=stub
 正式版本会把前后端镜像发布到 GitHub Packages。以 `v0.2.0-beta.1` 为例：
 
 ```bash
-docker pull ghcr.io/xgwangdl/light-interview-backend:0.2.0-beta.1
-docker pull ghcr.io/xgwangdl/light-interview-web:0.2.0-beta.1
+docker pull ghcr.io/lumikk3/light-interview-backend:0.2.0-beta.1
+docker pull ghcr.io/lumikk3/light-interview-web:0.2.0-beta.1
 ```
 
-镜像页面：[GitHub Packages](https://github.com/xgwangdl?tab=packages) · [版本发布](https://github.com/xgwangdl/AI-Interview/releases)
+镜像页面：[GitHub Packages](https://github.com/lumikk3?tab=packages) · [版本发布](https://github.com/lumikk3/AI-Interview-platform/releases)
 
 ## 为什么不是套壳 Demo
 
@@ -436,7 +436,7 @@ Redis TTL checkpointer 已实现并实测：`app/checkpoint.py` 的 `RedisTTLSav
 
 ## License
 
-Apache License 2.0。基于 [guangge](https://github.com/xgwangdl) 的 AI-Interview 重构而来。
+Apache License 2.0。
 
 ---
 

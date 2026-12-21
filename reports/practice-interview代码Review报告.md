@@ -10,7 +10,7 @@
 
 ### CR-001 [P1] 分片合并信任客户端 `totalBytes`，媒体大小可被伪造
 
-- 文件：[ChunkedUploadService.java](../consumer/src/main/java/com/guangge/Interview/practice/media/ChunkedUploadService.java)，约 108-116 行。
+- 文件：[ChunkedUploadService.java](../consumer/src/main/java/com/zhongyue/interview/practice/media/ChunkedUploadService.java)，约 108-116 行。
 - 现状：`merge()` 按分片实际内容打开合并流，但调用 `storeAnswerMedia(..., request.totalBytes(), merged)`，数据库记录的大小来自客户端 JSON，而不是合并流实际读取的字节数。
 - 影响：客户端可提交任意 `totalBytes`，导致 `mediaSizeBytes` 与对象实际大小不一致；后续配额、清理、下载审计、报告展示可能使用错误元数据。若 `totalBytes` 很大，还可能触发存储层错误或配额绕过。
 - 复现思路：上传 1 个真实分片，merge 请求把 `totalBytes` 改成 `1` 或超大值；请求仍会按实际分片写入，但返回/持久化大小取伪造值。
@@ -18,7 +18,7 @@
 
 ### CR-002 [P1] FFmpeg 路径默认硬编码，音频分析在多数本地环境不可用
 
-- 文件：[AudioConverter.java](../consumer/src/main/java/com/guangge/Interview/audio/services/AudioConverter.java)，约 24-38 行。
+- 文件：[AudioConverter.java](../consumer/src/main/java/com/zhongyue/interview/audio/services/AudioConverter.java)，约 24-38 行。
 - 现状：Windows 默认使用 `C:\software\ffmpeg-7.1-full_build\bin\ffmpeg.exe`，Linux/macOS 默认 `/usr/bin/ffmpeg`；未配置时不会从 PATH 查找，也没有启动时健康检查。
 - 证据：本轮真实冒烟上传媒体后，后台分析最终 `analysis_failed`，错误为 `FFmpeg 转换失败`；项目文档虽允许 `FFMPEG_PATH`，但默认配置依赖机器上的特定 Windows 路径。
 - 影响：用户可以完成录制和上传，但异步报告才失败，核心“回答 -> 转写 -> 评分”链路不可用；失败延迟且重试 3 次，浪费队列和用户等待时间。
@@ -26,7 +26,7 @@
 
 ### CR-003 [P2] ASR 异常被吞掉并返回空字符串，可能被误判为成功转写
 
-- 文件：[SpeechToTextService.java](../consumer/src/main/java/com/guangge/Interview/audio/services/SpeechToTextService.java)，约 41-49 行。
+- 文件：[SpeechToTextService.java](../consumer/src/main/java/com/zhongyue/interview/audio/services/SpeechToTextService.java)，约 41-49 行。
 - 现状：`recognizer.call()`、JSON 解析、`sentences.get(0)` 任一异常都会 `printStackTrace()` 后返回初始空字符串；调用方无法区分“确实无语音内容”和“供应商/响应解析失败”。
 - 影响：空文本可能被写入完成状态，后续评分得到空答案或生成误导性报告；同时日志可能泄露供应商响应上下文，且没有结构化错误码。
 - 建议：抛出明确的领域异常并交给分析任务重试/失败状态；对缺少 `sentences`、空列表、供应商错误分别处理；使用受控 logger，不打印栈到标准输出；增加 provider 异常和空结果测试。

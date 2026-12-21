@@ -31,7 +31,7 @@ cd web && npm install && npm run dev
 
 也可以用 `mvn -pl consumer spring-boot:run` 做热重载开发，但**必须先执行一次
 `mvn -B install -DskipTests`**：`CvRequest` 等类在 `common` 模块里，只构建 consumer 时会从本地
-仓库拿到过期的 `common`，启动时报 `NoClassDefFoundError: com/guangge/Interview/vo/CvRequest`。
+仓库拿到过期的 `common`，启动时报 `NoClassDefFoundError: com/zhongyue/interview/vo/CvRequest`。
 
 后端启动时会通过 Flyway 应用 `db/migration` 下的迁移（`V1__practice_sessions.sql`、`V2__analysis_jobs.sql`），
 pgvector 扩展由 Hikari 的 `connection-init-sql` 自动创建。

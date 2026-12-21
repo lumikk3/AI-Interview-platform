@@ -70,7 +70,7 @@ java -jar consumer/target/consumer-0.0.1-SNAPSHOT.jar
 
 > 想用热重载做开发：先跑一次 `mvn -B install -DskipTests`，再用 `mvn -pl consumer spring-boot:run`。
 > 直接跑后者会因为只构建 consumer 模块、拿到本地仓库里过期的 `common` 而报
-> `NoClassDefFoundError: com/guangge/Interview/vo/CvRequest`。
+> `NoClassDefFoundError: com/zhongyue/interview/vo/CvRequest`。
 
 ### 3.4 创建登录账号
 

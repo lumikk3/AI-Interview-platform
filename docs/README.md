@@ -171,6 +171,6 @@ people preparing for interviews find it.
 
 ## 📄 License
 
-Apache License 2.0. Rebuilt from [guangge](https://github.com/xgwangdl)'s AI-Interview.
+Apache License 2.0.
 
 > Interviews are trained, not memorised. Good luck with your offer 🎉

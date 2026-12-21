@@ -75,9 +75,9 @@
 
 | 文件 | 作用 |
 | --- | --- |
-| [`PythonOrchestratorAdapter.java`](../consumer/src/main/java/com/guangge/Interview/orchestration/PythonOrchestratorAdapter.java) | 实现原 `PracticeFollowUpProvider` / `EvaluationProvider`，内部 HTTP 调 Python；开关关闭时 bean 不存在 |
-| [`JavaMcpTools.java`](../consumer/src/main/java/com/guangge/Interview/orchestration/JavaMcpTools.java) | 三个 `@McpTool`：题库检索、代码判题、简历检索 |
-| [`JavaMcpToolService.java`](../consumer/src/main/java/com/guangge/Interview/orchestration/JavaMcpToolService.java) | 业务实现：owner 隔离、结果裁剪、判题租约与硬超时 |
+| [`PythonOrchestratorAdapter.java`](../consumer/src/main/java/com/zhongyue/interview/orchestration/PythonOrchestratorAdapter.java) | 实现原 `PracticeFollowUpProvider` / `EvaluationProvider`，内部 HTTP 调 Python；开关关闭时 bean 不存在 |
+| [`JavaMcpTools.java`](../consumer/src/main/java/com/zhongyue/interview/orchestration/JavaMcpTools.java) | 三个 `@McpTool`：题库检索、代码判题、简历检索 |
+| [`JavaMcpToolService.java`](../consumer/src/main/java/com/zhongyue/interview/orchestration/JavaMcpToolService.java) | 业务实现：owner 隔离、结果裁剪、判题租约与硬超时 |
 | [`application.properties`](../consumer/src/main/resources/application.properties) | 灰度开关、超时预算、MCP server 配置 |
 | [`docker-compose.yml`](../docker-compose.yml) | `full` profile 启动 orchestrator，内部 SSE 访问 backend |
 
@@ -373,7 +373,7 @@ class FollowUpDecision(BaseModel):
 
 #### 4.4.1 输出预算
 
-- `JavaMcpToolService.maxContextChars` 已注入但未使用（[`JavaMcpToolService.java`](../consumer/src/main/java/com/guangge/Interview/orchestration/JavaMcpToolService.java#L56)）。
+- `JavaMcpToolService.maxContextChars` 已注入但未使用（[`JavaMcpToolService.java`](../consumer/src/main/java/com/zhongyue/interview/orchestration/JavaMcpToolService.java#L56)）。
 - 改法：
   - 三个工具出口统一走 `capPayload(Map<String,Object>)`；
   - `run_code_judge` 的 `stdout` / `stderr` / `compileOutput` 分别截断（建议 600/600/1200 字符），并保证总 JSON ≤ `maxContextChars`；
@@ -638,7 +638,7 @@ docker compose --profile full config --quiet
 ## 附录 A：关键文件地图
 
 ```text
-consumer/src/main/java/com/guangge/Interview/orchestration/
+consumer/src/main/java/com/zhongyue/interview/orchestration/
   PythonOrchestratorAdapter.java     Java→Python 灰度适配器
   JavaMcpTools.java                  @McpTool 三个工具
   JavaMcpToolService.java            工具业务实现（owner/裁剪/租约/超时）

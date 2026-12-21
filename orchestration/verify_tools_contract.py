@@ -15,7 +15,7 @@ from app.mcp.client import McpTools
 
 ROOT = Path(__file__).resolve().parent
 CONTRACT = ROOT.parent / "docs" / "tools.json"
-JAVA_TOOLS = ROOT.parent / "consumer/src/main/java/com/guangge/Interview/orchestration/JavaMcpTools.java"
+JAVA_TOOLS = ROOT.parent / "consumer/src/main/java/com/zhongyue/interview/orchestration/JavaMcpTools.java"
 
 JAVA_TYPES = {"String": "string", "Integer": "integer", "Boolean": "boolean"}
 PYTHON_TYPES = {str: "string", int: "integer", bool: "boolean"}

@@ -38,7 +38,7 @@
 
 ## 1. 语言与语音能力（2026-10-17 已实测）
 
-探针在 `consumer/src/test/java/com/guangge/Interview/language/VoiceCapabilityProbe.java`
+探针在 `consumer/src/test/java/com/zhongyue/interview/language/VoiceCapabilityProbe.java`
 （`mvn -B test -Dvoice.probe=true -Dtest=VoiceCapabilityProbe`），
 做法是"合成一句 → 再送回 ASR"，另外用真人录音单独验证识别（往返测试分不清"合成念错"和"识别不支持"）。
 

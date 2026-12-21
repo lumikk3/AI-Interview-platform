@@ -39,7 +39,7 @@ AI-Interview/
 ├── .env.example                # 全部环境变量样例（复制成 .env 使用）
 ├── common/                     # 共享模块：通用返回体、异常、鉴权工具、共享 record/VO
 ├── consumer/                   # 后端主体（Spring Boot 应用）
-│   ├── src/main/java/com/guangge/Interview/
+│   ├── src/main/java/com/zhongyue/interview/
 │   │   ├── ConsumerApplication.java
 │   │   ├── practice/           # 【新】练习面试体系（当前主线）
 │   │   ├── analysis/           # 【新】转写 + 评分流水线

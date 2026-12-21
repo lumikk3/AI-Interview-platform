@@ -2,7 +2,7 @@ INSERT INTO public.resumes (candidate_name,raw_text,score,email,inter_view_statu
 	 ('Lucas','',0,'lucas@163.com',1,NULL,NULL,NULL,0),
 	 ('Robert','',0,'robert@163.com',1,NULL,NULL,NULL,0),
 	 ('栋哥','',5,'dongge@163.com',2,'从来没见过打满分的，赶紧邀请面试',NULL,'候选人什么问题都能流利回答，赶快录用，不惜任何代价',2),
-	 ('光哥','',3,'xgwangdl@163.com',4,NULL,NULL,NULL,0),
+	 ('王五','',3,'wangwu@example.com',4,NULL,NULL,NULL,0),
 	 ('李四','【姓名】
 	李四
 【教育背景】
@@ -58,4 +58,4 @@ INSERT INTO public.resumes (candidate_name,raw_text,score,email,inter_view_statu
 		技术：Springboot RabbitMq Mysql
 	2018.9~今 阿里千问大模型调优
 		技术：Langchain,Python
-',1,'xgwangdl@163.com',5,'对于RocketMQ的基础知识掌握不足，需要加强学习。','C:\\workspace\\AI-Interview\\audio\\11张三.mp3','候选人对一些关键项目的细节和技术掌握程度不够深入，尤其是在数据预处理和微服务通信方面展现出了不足。基于目前的交流来看，可能需要进一步的技术培训才能胜任相关工作。',1);
+',1,'wangwu@example.com',5,'对于RocketMQ的基础知识掌握不足，需要加强学习。','C:\\workspace\\AI-Interview\\audio\\11张三.mp3','候选人对一些关键项目的细节和技术掌握程度不够深入，尤其是在数据预处理和微服务通信方面展现出了不足。基于目前的交流来看，可能需要进一步的技术培训才能胜任相关工作。',1);

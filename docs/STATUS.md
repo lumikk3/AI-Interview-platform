@@ -72,7 +72,7 @@
   `mvn -pl consumer spring-boot:run` 同样从 `../.env` 读到 8099 并启动成功。
 - 顺带修掉文档缺陷：`docs/DEPLOYMENT.md` 原本直接给 `mvn -pl consumer spring-boot:run`，
   干净检出下会因 `-pl` 不带 `-am` 而从本地仓库拿到过期的 `common`，报
-  `NoClassDefFoundError: com/guangge/Interview/vo/CvRequest`。已改为推荐的
+  `NoClassDefFoundError: com/zhongyue/interview/vo/CvRequest`。已改为推荐的
   `mvn -B clean package` + `java -jar`，并在文档里写明「用 `spring-boot:run` 需先
   `mvn -B install -DskipTests`」。
 - 验证用的临时 `.env` 已删除，仓库根目录当前**没有** `.env`。
@@ -971,7 +971,7 @@ return Sign.getToken(name, secret);   // ← 实际仍是 10 分钟
 Flyway V8 + 新表 + 新接口，Python 脚本（`extract_keywords.py` / `html2pdf.py` /
 `extract_text.py`）与旧控制器一并删除。
 
-**后端**（`com.guangge.Interview.resume`）：
+**后端**（`com.zhongyue.interview.resume`）：
 
 | 组件 | 作用 |
 | --- | --- |
@@ -1108,7 +1108,7 @@ String normalized = WHITESPACE.matcher(extracted).replaceAll(" ").trim();   // �
 
 ### 2026-10-16 修复：CI 一直在失败（用户收到一堆 GitHub 失败邮件）
 
-用户收到 `[xgwangdl/AI-Interview] Run failed: build - feature/practice-interview`。
+用户收到 `[lumikk3/AI-Interview-platform] Run failed: build - feature/practice-interview`。
 查 run 历史：12:55 UTC 之前全绿，**从简历功能的第一个提交 3d32599 起每次都红**，
 正好是我推的那几个提交，所以邮件是我这边引出来的。
 
