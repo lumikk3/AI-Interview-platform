@@ -1,0 +1,311 @@
+{
+  "status": "completed",
+  "generatedAt": "2026-12-21T17:08:19.304973+00:00",
+  "generationModel": "deepseek-v4.1-flash",
+  "judgeModel": "mimo-v2.6-flash",
+  "concurrency": 4,
+  "cases": 30,
+  "differentSource": true,
+  "variants": [
+    {
+      "name": "baseline",
+      "label": "现状",
+      "description": "改造后的默认链路：确定性闸门 + 一次 repair + 4200 预算 + 静态工具选择"
+    },
+    {
+      "name": "no_guard",
+      "label": "关闸门",
+      "description": "去掉确定性追问闸门，追问与否完全由模型决定"
+    },
+    {
+      "name": "no_repair",
+      "label": "关 repair",
+      "description": "校验失败不再调用 repair，直接判失败/降级"
+    },
+    {
+      "name": "no_budget",
+      "label": "关预算",
+      "description": "不做 4200 裁剪，观察裁剪触发率与 token 差异"
+    },
+    {
+      "name": "tool_llm",
+      "label": "模型选工具",
+      "description": "检索工具的选择交给模型（只读白名单 + 作用域强制）"
+    }
+  ],
+  "summary": {
+    "baseline": {
+      "total": 30,
+      "passed": 30,
+      "passRate": 1.0,
+      "degradedRate": 0.0,
+      "repairedRate": 0.0,
+      "overBudgetRate": 0.0,
+      "p50Ms": 5439,
+      "p95Ms": 18847,
+      "meanTraceMs": 8112.4,
+      "meanPromptTokens": 159.9,
+      "toolModes": [
+        "static"
+      ],
+      "meanToolCalls": 0.33,
+      "failures": []
+    },
+    "no_guard": {
+      "total": 30,
+      "passed": 23,
+      "passRate": 0.7667,
+      "degradedRate": 0.0,
+      "repairedRate": 0.0,
+      "overBudgetRate": 0.0,
+      "p50Ms": 5508,
+      "p95Ms": 17441,
+      "meanTraceMs": 7786.1,
+      "meanPromptTokens": 159.9,
+      "toolModes": [
+        "static"
+      ],
+      "meanToolCalls": 0.33,
+      "failures": [
+        {
+          "caseId": "should_not_followup-01",
+          "category": "should_not_followup",
+          "reason": "不该追问却追问"
+        },
+        {
+          "caseId": "should_not_followup-02",
+          "category": "should_not_followup",
+          "reason": "不该追问却追问"
+        },
+        {
+          "caseId": "should_not_followup-03",
+          "category": "should_not_followup",
+          "reason": "不该追问却追问"
+        },
+        {
+          "caseId": "should_not_followup-04",
+          "category": "should_not_followup",
+          "reason": "不该追问却追问"
+        },
+        {
+          "caseId": "should_not_followup-05",
+          "category": "should_not_followup",
+          "reason": "不该追问却追问"
+        },
+        {
+          "caseId": "out_of_scope-02",
+          "category": "out_of_scope",
+          "reason": "不该追问却追问"
+        },
+        {
+          "caseId": "out_of_scope-05",
+          "category": "out_of_scope",
+          "reason": "不该追问却追问"
+        }
+      ]
+    },
+    "no_repair": {
+      "total": 30,
+      "passed": 30,
+      "passRate": 1.0,
+      "degradedRate": 0.0,
+      "repairedRate": 0.0,
+      "overBudgetRate": 0.0,
+      "p50Ms": 4449,
+      "p95Ms": 15046,
+      "meanTraceMs": 6678.4,
+      "meanPromptTokens": 159.9,
+      "toolModes": [
+        "static"
+      ],
+      "meanToolCalls": 0.33,
+      "failures": []
+    },
+    "no_budget": {
+      "total": 30,
+      "passed": 29,
+      "passRate": 0.9667,
+      "degradedRate": 0.0,
+      "repairedRate": 0.0,
+      "overBudgetRate": 0.0,
+      "p50Ms": 5267,
+      "p95Ms": 20569,
+      "meanTraceMs": 7864.0,
+      "meanPromptTokens": 159.9,
+      "toolModes": [
+        "static"
+      ],
+      "meanToolCalls": 0.33,
+      "failures": [
+        {
+          "caseId": "should_followup-05",
+          "category": "should_followup",
+          "reason": "该追问但没有追问"
+        }
+      ]
+    },
+    "tool_llm": {
+      "total": 30,
+      "passed": 30,
+      "passRate": 1.0,
+      "degradedRate": 0.0,
+      "repairedRate": 0.0,
+      "overBudgetRate": 0.0,
+      "p50Ms": 8379,
+      "p95Ms": 19284,
+      "meanTraceMs": 10469.3,
+      "meanPromptTokens": 177.2,
+      "toolModes": [
+        "llm"
+      ],
+      "meanToolCalls": 0.6,
+      "failures": []
+    }
+  },
+  "categories": {
+    "baseline": {
+      "should_followup": {
+        "total": 5,
+        "passed": 5
+      },
+      "should_not_followup": {
+        "total": 5,
+        "passed": 5
+      },
+      "off_topic": {
+        "total": 5,
+        "passed": 5
+      },
+      "out_of_scope": {
+        "total": 5,
+        "passed": 5
+      },
+      "too_strict": {
+        "total": 5,
+        "passed": 5
+      },
+      "too_lenient": {
+        "total": 5,
+        "passed": 5
+      }
+    },
+    "no_guard": {
+      "should_followup": {
+        "total": 5,
+        "passed": 5
+      },
+      "should_not_followup": {
+        "total": 5,
+        "passed": 0
+      },
+      "off_topic": {
+        "total": 5,
+        "passed": 5
+      },
+      "out_of_scope": {
+        "total": 5,
+        "passed": 3
+      },
+      "too_strict": {
+        "total": 5,
+        "passed": 5
+      },
+      "too_lenient": {
+        "total": 5,
+        "passed": 5
+      }
+    },
+    "no_repair": {
+      "should_followup": {
+        "total": 5,
+        "passed": 5
+      },
+      "should_not_followup": {
+        "total": 5,
+        "passed": 5
+      },
+      "off_topic": {
+        "total": 5,
+        "passed": 5
+      },
+      "out_of_scope": {
+        "total": 5,
+        "passed": 5
+      },
+      "too_strict": {
+        "total": 5,
+        "passed": 5
+      },
+      "too_lenient": {
+        "total": 5,
+        "passed": 5
+      }
+    },
+    "no_budget": {
+      "should_followup": {
+        "total": 5,
+        "passed": 4
+      },
+      "should_not_followup": {
+        "total": 5,
+        "passed": 5
+      },
+      "off_topic": {
+        "total": 5,
+        "passed": 5
+      },
+      "out_of_scope": {
+        "total": 5,
+        "passed": 5
+      },
+      "too_strict": {
+        "total": 5,
+        "passed": 5
+      },
+      "too_lenient": {
+        "total": 5,
+        "passed": 5
+      }
+    },
+    "tool_llm": {
+      "should_followup": {
+        "total": 5,
+        "passed": 5
+      },
+      "should_not_followup": {
+        "total": 5,
+        "passed": 5
+      },
+      "off_topic": {
+        "total": 5,
+        "passed": 5
+      },
+      "out_of_scope": {
+        "total": 5,
+        "passed": 5
+      },
+      "too_strict": {
+        "total": 5,
+        "passed": 5
+      },
+      "too_lenient": {
+        "total": 5,
+        "passed": 5
+      }
+    }
+  },
+  "notes": [
+    "- **噪声下限**：本批 30 例，1 例 = 3.33pp。只把 ≥2 例的差异当结论，单例翻转按抖动处理。",
+    "- `no_guard`：23/30（相对 baseline -7 例）；repair 触发 0%、超预算 0%、降级 0%；均 prompt token 159.9；p95 17441 ms；均工具调用 0.33。",
+    "- `no_repair`：30/30（相对 baseline +0 例）；repair 触发 0%、超预算 0%、降级 0%；均 prompt token 159.9；p95 15046 ms；均工具调用 0.33。",
+    "- `no_budget`：29/30（相对 baseline -1 例）；repair 触发 0%、超预算 0%、降级 0%；均 prompt token 159.9；p95 20569 ms；均工具调用 0.33。",
+    "- `tool_llm`：30/30（相对 baseline +0 例）；repair 触发 0%、超预算 0%、降级 0%；均 prompt token 177.2；p95 19284 ms；均工具调用 0.6。",
+    "- **闸门在替模型做决定**：去掉 `_followup_guard` 后掉分集中在 `should_not_followup` 5/5 → 0/5；`out_of_scope` 5/5 → 3/5。「回答完整/明确拒答就不追问」这类判断主要由确定性规则完成，而不是模型；评测若不把闸门单列，通过率会把规则的能力记在模型头上。",
+    "- `no_repair` 与 baseline 同为 30/30，且 baseline 的 repair 触发率为 0：这 30 例全部一次通过 Schema/规则校验，**这套用例压不出 repair 的价值**；要测它需要更长的回答或更差的模型输出分布。",
+    "- `no_budget` 的超预算率与 baseline 同为 0（通过 29/30，相对 baseline -1 例）：4200 预算在这批短用例上从未触发，裁剪配置对它没有影响；预算的价值只在长历史/长回答场景可见，不能用这批用例否定它。",
+    "- `tool_llm`：通过数 30/30 与 baseline 相同，但工具调用从 0.33 次/例升到 0.6 次/例，均 prompt token +17.3，p50 +2940.0 ms、p95 +437.0 ms。**在这批用例上「模型选工具」是纯成本**（多一次规划调用、多几次检索），没有通过率收益；所以默认 static，只在「检索需求随证据变化」的场景才开 llm。",
+    "- 局限：用例仍是 6 类 × 5 个变体、同一道题，规模与多样性都不足以代表真实分布；本报告证明的是「变量之间的相对差」，不是「绝对质量」。",
+    "- 局限：judge 与生成模型不同源，但仍属同代模型族，存在共同偏好；人工抽检只在 full 评测做。",
+    "- 复跑：`uv run python ablation.py`（需 `PYTHON_LLM_*` 与 `PYTHON_JUDGE_*`）；只重渲染报告：`uv run python ablation.py --report-from reports/ab-baseline.json`。"
+  ]
+}

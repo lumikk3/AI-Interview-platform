@@ -55,10 +55,11 @@ jobs:
         run: |
           uv sync --extra dev
           uv run pytest -q
-          uv run ruff check app tests evaluate.py verify_tools_contract.py
+          uv run ruff check app tests evaluate.py verify_tools_contract.py ablation.py aggregate_trace.py
           uv run python verify_tools_contract.py
           uv run python evaluate.py --mode smoke
           uv run python evaluate.py --mode full
+          # 消融评测只做静态检查；它在无凭证时会覆盖 reports/ab-baseline.md，因此不在 CI 执行。
 
       - name: Set up Node.js
         uses: actions/setup-node@v4

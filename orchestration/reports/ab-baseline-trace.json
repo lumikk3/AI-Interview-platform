@@ -1,0 +1,136 @@
+{
+  "input": "reports\\ab-baseline.records.jsonl",
+  "rows": 150,
+  "groups": {
+    "baseline": {
+      "n": 30,
+      "p50Ms": 4680,
+      "p95Ms": 14051,
+      "maxMs": 15056,
+      "meanMs": 6456.4,
+      "degradedRate": 0.0,
+      "overBudgetRate": 0.0,
+      "meanPromptTokens": 169.7,
+      "maxPromptTokens": 234,
+      "passRate": 1.0,
+      "toolModes": {
+        "static": 30
+      },
+      "degradeReasons": {}
+    },
+    "no_guard": {
+      "n": 30,
+      "p50Ms": 4015,
+      "p95Ms": 15658,
+      "maxMs": 23726,
+      "meanMs": 6793.2,
+      "degradedRate": 0.0,
+      "overBudgetRate": 0.0,
+      "meanPromptTokens": 169.7,
+      "maxPromptTokens": 234,
+      "passRate": 0.8,
+      "toolModes": {
+        "static": 30
+      },
+      "degradeReasons": {}
+    },
+    "no_repair": {
+      "n": 30,
+      "p50Ms": 4944,
+      "p95Ms": 15359,
+      "maxMs": 18124,
+      "meanMs": 6969.5,
+      "degradedRate": 0.0,
+      "overBudgetRate": 0.0,
+      "meanPromptTokens": 169.7,
+      "maxPromptTokens": 234,
+      "passRate": 1.0,
+      "toolModes": {
+        "static": 30
+      },
+      "degradeReasons": {}
+    },
+    "no_budget": {
+      "n": 30,
+      "p50Ms": 4067,
+      "p95Ms": 16064,
+      "maxMs": 23569,
+      "meanMs": 6526.9,
+      "degradedRate": 0.0,
+      "overBudgetRate": 0.0,
+      "meanPromptTokens": 169.7,
+      "maxPromptTokens": 234,
+      "passRate": 1.0,
+      "toolModes": {
+        "static": 30
+      },
+      "degradeReasons": {}
+    },
+    "tool_llm": {
+      "n": 30,
+      "p50Ms": 8839,
+      "p95Ms": 18211,
+      "maxMs": 18897,
+      "meanMs": 9752.6,
+      "degradedRate": 0.0,
+      "overBudgetRate": 0.0,
+      "meanPromptTokens": 189.2,
+      "maxPromptTokens": 299,
+      "passRate": 1.0,
+      "toolModes": {
+        "llm": 30
+      },
+      "degradeReasons": {}
+    }
+  },
+  "steps": {
+    "context": {
+      "n": 150,
+      "p50Ms": 0.0,
+      "p95Ms": 0.0,
+      "meanMs": 0.0
+    },
+    "emit": {
+      "n": 150,
+      "p50Ms": 0.0,
+      "p95Ms": 0.0,
+      "meanMs": 0.0
+    },
+    "evaluate": {
+      "n": 50,
+      "p50Ms": 12552.0,
+      "p95Ms": 18115.0,
+      "meanMs": 12498.4
+    },
+    "followup": {
+      "n": 150,
+      "p50Ms": 2270.0,
+      "p95Ms": 6847.0,
+      "meanMs": 2597.7
+    },
+    "load_context": {
+      "n": 150,
+      "p50Ms": 0.0,
+      "p95Ms": 0.0,
+      "meanMs": 0.0
+    },
+    "plan_tools": {
+      "n": 150,
+      "p50Ms": 0.0,
+      "p95Ms": 3603.0,
+      "meanMs": 524.6
+    },
+    "retrieve": {
+      "n": 150,
+      "p50Ms": 0.0,
+      "p95Ms": 0.0,
+      "meanMs": 0.0
+    },
+    "supervise": {
+      "n": 150,
+      "p50Ms": 0.0,
+      "p95Ms": 0.0,
+      "meanMs": 0.0
+    }
+  }
+}
