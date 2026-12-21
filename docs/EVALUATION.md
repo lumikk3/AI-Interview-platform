@@ -17,9 +17,9 @@
 | --- | --- | --- | --- |
 | v1 | 6 类 × 5 个**同义改写**，共用一道题 | 16/30（53.33%，未过门禁） | 标注歧义：带量化结果的回答被标成「该追问」 |
 | v2 | 改写标注 + 确定性追问闸门 + 档位校准；仍是同一道题的 5 个变体 | 29/30（96.67%，过门禁） | 通过率里混入了规则与改题带来的收益，口径不干净 |
-| v3 | 10 个岗位/题目 × 3 类答案（强/弱/空泛），去掉同义改写；judge prompt 去掉数字阈值 | 见 3.2 | 用于「换一批真实场景后还成不成立」 |
+| v3 | 10 个岗位/题目 × 3 类答案（强/弱/空泛），去掉同义改写；judge prompt 去掉数字阈值 | 30/30（100%，过门禁），详见 3.2 | 用于「换一批真实场景后还成不成立」 |
 
-v1、v2 的报告分别留档在 `reports/full-report.md` 的历史提交与 `reports/full-report-v2.md`，没有删除失败轮。
+v1、v2 的报告分别留档在 `reports/full-report.md` 的历史提交与 `reports/full-report-v2.md`（当前 `full-report.md` 是 v3 的结果），没有删除失败轮。
 
 ### 场景分布（v3）
 
@@ -127,8 +127,8 @@ uv run python evaluate.py --mode full --gate
 
 报告：[`orchestration/reports/full-report.md`](../orchestration/reports/full-report.md)；
 v2 的历史报告留档在 [`full-report-v2.md`](../orchestration/reports/full-report-v2.md)。
-人工抽检：v3 重新抽样 3 例（`human-review.jsonl`，`reviewed=false`），
-旧的 v2 复核记录留在 `human-review-v2.jsonl`；**v3 抽检未完成前，3.4 的消融结论同样只算「机评」。**
+人工抽检：v3 抽检 3 例已人工复核（`human-review.jsonl`，`reviewed=true`，带 `caseDigest`），
+旧的 v2 复核记录留在 `human-review-v2.jsonl`。
 
 ### consistency（真实执行，但必须带上口径）
 
@@ -157,7 +157,7 @@ uv run python evaluate.py --mode consistency --case-id too_lenient-01
 
 报告：[`orchestration/reports/consistency.md`](../orchestration/reports/consistency.md)。
 
-**结论（口径限定）：** 确定性链路 smoke 8/8 可复跑；真实模型 full 29/30（96.67%，90% 门禁通过）。
+**结论（口径限定）：** 确定性链路 smoke 8/8 可复跑；真实模型 full 30/30（100%，90% 门禁通过，v3 数据集）。
 但这一轮同时做了三件事——重写标注歧义用例、把类别阈值写进 judge prompt、加确定性追问闸门，
 所以它证明的是「当前链路在这套用例上可判定、可门禁」，**不**证明「比原 Java 实现更好」：
 后者需要 A/B，而 A/B 仍缺（原 provider 的真实回滚调用仍记为 `not_run`）。
