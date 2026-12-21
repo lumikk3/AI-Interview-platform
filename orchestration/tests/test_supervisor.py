@@ -1,16 +1,10 @@
 """Supervisor 规则路由与 typed handoff 测试。"""
 from __future__ import annotations
 
-import pytest
+import inspect
 
 from app.orchestration.graph import OrchestrationNodes
-from app.orchestration.supervisor import (
-    MAX_STEPS,
-    StepBudgetExceeded,
-    aggregate,
-    build_planner_payload,
-    route,
-)
+from app.orchestration.supervisor import aggregate, route
 
 
 def _follow_request() -> dict:
@@ -45,7 +39,6 @@ def test_follow_up_routes_to_interviewer_with_typed_payload():
     handoff = route(_follow_request())
     assert handoff.task == "follow_up"
     assert handoff.agent == "interviewer"
-    assert handoff.step == 1
     assert handoff.payload["lastAnswer"] == "第二轮回答"
     assert handoff.payload["previousQuestion"] == "如何做幂等？"
     assert len(handoff.payload["weaknessTop3"]) == 3
@@ -61,17 +54,14 @@ def test_evaluate_routes_to_judge_without_calling_a_model():
     assert handoff.payload["questionId"] == "q1"
 
 
-def test_step_budget_is_real_and_exceeded_is_explicit():
-    assert MAX_STEPS == 6
-    assert OrchestrationNodes.max_steps == 6
-    with pytest.raises(StepBudgetExceeded):
-        route(_follow_request(), step=MAX_STEPS + 1)
+def test_fixed_dag_has_no_step_budget_to_claim():
+    """图是固定 DAG，没有环；步数预算在生产路径不可达，已移除。
 
-
-def test_planner_payload_is_a_contract_only_and_caps_weakness():
-    payload = build_planner_payload("JD", {"skills": ["Java"]}, ["a", "b", "c", "d"])
-    assert payload.jobDescription == "JD"
-    assert payload.weaknessTop3 == ["a", "b", "c"]
+    留着会在面试里被问「它什么时候触发」而答不上来——真正的预算在超时与 4200 token 上。
+    """
+    assert not hasattr(OrchestrationNodes, "max_steps")
+    assert "step" not in inspect.signature(route).parameters
+    assert not hasattr(__import__("app.orchestration.supervisor", fromlist=["x"]), "MAX_STEPS")
 
 
 def test_aggregate_reports_only_structured_state():

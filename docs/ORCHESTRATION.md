@@ -50,8 +50,8 @@ Supervisor 不是“多 Agent 群聊”，而是规则优先的路由器与结�
 - 路由只从 `operation` 推导，不调用模型；
 - `follow_up → interviewer`，`evaluate → judge`；
 - 传给 Worker 的是结构化 payload（`InterviewerPayload` / `JudgePayload`），不是完整聊天记录；
-- `max_steps=6` 是真实预算，超限抛 `StepBudgetExceeded`；
-- Planner 生产路径仍在 Java，Python 只保留 `PlannerPayload` 契约，不新增公开 `plan` 操作。
+- 图是固定 DAG（没有环），因此不设步数预算；真正的预算是分层超时与 4200 token 上下文；
+- Planner 生产路径仍在 Java，Python 不新增公开 `plan` 操作。
 
 ## 可回滚开关
 
@@ -109,4 +109,6 @@ Supervisor 不是“多 Agent 群聊”，而是规则优先的路由器与结�
 - smoke：真实执行确定性图路径 + Schema/规则断言，低于 90% 非零退出。
 - full：需要真实生成模型与独立 judge provider；无凭证时明确 `not_run`，不伪造模型通过率。
 - consistency：同一回答跑 5 次评分，报告均值/方差/极差；无凭证时 `not_run`。
-- 人工抽检：full 生成 3 例 `human-review.jsonl`，默认 `reviewed=false`，不自动置真。
+- 人工抽检：full 生成 3 例 `human-review.jsonl`，默认 `reviewed=false`，不自动置真；样本带 `caseDigest`，用例内容一改旧复核自动失效。
+- 长上下文：`tests/test_long_context.py` 压预算裁剪与 repair（30 例短回答触发率为 0 的分支）。
+- 故障降级：`tests/test_degrade_matrix.py` 覆盖 MCP 丢 / LLM 丢 / 输出非法 / 工具选择失败，矩阵与证据见 [`reports/degrade-matrix.md`](../orchestration/reports/degrade-matrix.md)。

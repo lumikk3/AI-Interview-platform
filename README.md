@@ -350,8 +350,8 @@ Supervisor 不是“多个 Agent 群聊”，而是规则优先的路由器与�
 
 - `follow_up → interviewer`，`evaluate → judge`；路由只从 `operation` 推导，不调用模型；
 - 传给 Worker 的是 `InterviewerPayload` / `JudgePayload` 结构化 payload，不是完整聊天记录；
-- `max_steps=6` 是真实预算，超限抛 `StepBudgetExceeded`；
-- Planner 生产路径仍在 Java，Python 只保留 `PlannerPayload` 契约，不新增公开 `plan` 操作；
+- 图是固定 DAG（没有环），因此不设步数预算；真正的预算是分层超时与 4200 token 上下文；
+- Planner 生产路径仍在 Java，Python 不新增公开 `plan` 操作；
 - trace 返回 `step/agent/tool/latencyMs/tokenEstimate/digest`，不存业务原文。
 
 ### 6. 超时与降级

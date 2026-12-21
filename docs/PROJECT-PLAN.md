@@ -253,11 +253,14 @@ flowchart LR
 把“按任务路由 + 结构化汇总”做成一个**规则优先、零额外模型调用**的薄层，证明：
 - 不同 Worker 拿不同 payload，而不是整段聊天记录；
 - 路由能从状态推导，就不调用模型；
-- `max_steps=6` 是真实预算，不是注释。
+- ~~`max_steps=6` 是真实预算，不是注释。~~
+  **变更（2026-12-22）**：图是固定 DAG、没有环，该上限在生产路径不可达，
+  属装饰性代码；已连同 `StepBudgetExceeded`、`PlannerPayload`、`build_planner_payload` 一并移除。
+  真实的预算是分层超时（5s → 3.5s → 3s → 1.5s）与 4200 token 上下文。
 
 #### 设计
 
-新增 `orchestration/app/orchestration/supervisor.py`：
+新增 `orchestration/app/orchestration/supervisor.py`（以下为原始设计稿；`PlannerPayload` 与步数预算已按上条变更移除，当前代码只剩 `InterviewerPayload` / `JudgePayload` / `Handoff` / `route` / `aggregate`）：
 
 ```python
 class PlannerPayload(BaseModel):
@@ -291,7 +294,7 @@ class Handoff(BaseModel):
 - `max_steps=6`：每次路由 `step += 1`；超过则返回确定性降级 + trace `step="supervisor"`，不再进入模型节点。
 - `aggregate(state) -> dict`：只汇总结构化结果（followUp 或 evaluation），不拼聊天记录。
 - 集成点：`main.decide` 或 `load_context` 入口生成 `Handoff`，写入 state 并记一条 `supervise` trace；`followup/evaluate` 消费 payload。
-- **Planner 边界（重要）**：生产环境的 Planner 仍是 Java 出题链路（已存在），Python 不新增公开 `plan` 操作。`PlannerPayload` 用于契约测试与文档演示；如果面试官要求“Planner 也在 Python 跑”，可作为**内部 demo-only** 扩展，单列 0.5 人日，并在文档标注“非生产路径”。默认不做，避免扩大 Python 职责。
+- **Planner 边界（重要）**：生产环境的 Planner 仍是 Java 出题链路（已存在），Python 不新增公开 `plan` 操作。原始设计里的 `PlannerPayload` 契约已在 2026-12-22 移除（无引用）；如未来确需 Python 侧 Planner，再按**内部 demo-only** 单列，并在文档标注“非生产路径”。
 - 测试：
   - 同一状态路由结果稳定；
   - 路由不触发 LLM（用会抛异常的 fake LLM 验证）；

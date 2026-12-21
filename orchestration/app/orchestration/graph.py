@@ -16,7 +16,7 @@ from app.contracts.models import EvaluationOutput, FollowUpDecision, TraceItem
 from app.llm import LlmUnavailable, StructuredLlm
 from app.mcp.client import McpTools
 from app.memory import build_memory
-from app.orchestration.supervisor import MAX_STEPS, aggregate, route
+from app.orchestration.supervisor import aggregate, route
 from app.orchestration.tool_plan import plan_for, static_plan
 from app.prompts import render_prompt
 from app.validation import OutputValidationError, validate_and_repair
@@ -161,9 +161,7 @@ def _fallback_evaluation(request: dict[str, Any], reason: str) -> dict[str, Any]
 
 
 class OrchestrationNodes:
-    # 固定 DAG 只有 6 个节点；显式上限用于 Supervisor 的防死循环边界。
-    max_steps = MAX_STEPS
-
+    # 固定 DAG 只有 6 个节点；没有环，所以不设步数预算（预算在超时与 token 上）。
     def __init__(self, settings: Settings, llm: StructuredLlm, mcp: McpTools):
         self.settings = settings
         self.llm = llm
@@ -210,10 +208,10 @@ class OrchestrationNodes:
             "history": history,
             "answer": answer,
         }
-        handoff = route(request, step=1)
+        handoff = route(request)
         trace = [
             _trace("supervise", "supervisor", None, started,
-                   {"task": handoff.task, "agent": handoff.agent, "step": handoff.step,
+                   {"task": handoff.task, "agent": handoff.agent,
                     "payloadKeys": sorted(handoff.payload)}),
             _trace("load_context", "supervisor", None, started,
                    {"memory": memory.trace_payload(), "operation": request["operation"]}),
@@ -316,7 +314,8 @@ class OrchestrationNodes:
         except (LlmUnavailable, OutputValidationError) as exc:
             decision = _fallback_followup(request.get("followUp") or {}, str(exc))
             return {"decision": decision, "raw_response": "", "degraded": True,
-                    "degradation_reason": _merge_reason(state.get("degradation_reason"), str(exc)),
+                    "degradation_reason": _merge_reason(
+                        state.get("degradation_reason"), f"{type(exc).__name__}: {exc}"),
                     "trace": [_trace("followup", "interviewer", None, started, decision,
                                      estimate_tokens(context["answer"]))]}
 
@@ -376,7 +375,8 @@ class OrchestrationNodes:
         except (LlmUnavailable, OutputValidationError) as exc:
             evaluation = _fallback_evaluation(request.get("evaluation") or {}, str(exc))
             return {"evaluation": evaluation, "raw_response": "", "degraded": True,
-                    "degradation_reason": _merge_reason(state.get("degradation_reason"), str(exc)),
+                    "degradation_reason": _merge_reason(
+                        state.get("degradation_reason"), f"{type(exc).__name__}: {exc}"),
                     "trace": [_trace("evaluate", "judge", None, started, evaluation,
                                      estimate_tokens(context["answer"]))]}
 

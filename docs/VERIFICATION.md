@@ -20,7 +20,7 @@
 | 命令 | 结果 |
 | --- | --- |
 | `.\mvnw.cmd -pl consumer -am test` | **387 tests, 0 failures, 0 errors, 20 skipped；BUILD SUCCESS**（23.8s） |
-| `uv run pytest -q` | **65 passed, 1 warning**（LangGraph 依赖的 pending deprecation warning） |
+| `uv run pytest -q` | **65 passed, 1 warning**（LangGraph 依赖的 pending deprecation warning）；2026-12-22 增至 **87 passed**，见 `docs/EVALUATION.md` 第 6 节 |
 | `uv run ruff check app tests evaluate.py verify_tools_contract.py` | **All checks passed** |
 | `uv run python verify_tools_contract.py` | **status=ok**，校验名称、参数类型、required |
 | `uv run python evaluate.py --mode smoke` | **8/8, passRate=1.0, gatePassed=true, llmIntegrated=false**，exit 0 |

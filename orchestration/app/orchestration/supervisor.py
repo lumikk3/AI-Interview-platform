@@ -2,26 +2,16 @@
 
 这里刻意不做“多个 Agent 群聊”：路由只从 operation 推导，不调用模型；
 传给 Worker 的是结构化 payload，不是整段聊天记录。
+
+图是固定 DAG（没有环），因此**不设步数预算**——真正的预算是分层超时与 4200 token 上下文，
+这两者是请求路径上真的会触发的约束。早前保留的 `max_steps` 与 `StepBudgetExceeded`
+在生产路径不可达，已移除。
 """
 from __future__ import annotations
 
 from typing import Any, Literal
 
 from pydantic import BaseModel, Field
-
-MAX_STEPS = 6
-
-
-class StepBudgetExceeded(RuntimeError):
-    """超过单轮执行预算，必须走确定性降级/返回。"""
-
-
-class PlannerPayload(BaseModel):
-    """生产环境的 Planner 仍在 Java；该契约用于文档与跨语言对齐。"""
-
-    jobDescription: str = ""
-    skillProfile: dict[str, Any] | None = None
-    weaknessTop3: list[str] = Field(default_factory=list, max_length=3)
 
 
 class InterviewerPayload(BaseModel):
@@ -49,27 +39,11 @@ class JudgePayload(BaseModel):
 class Handoff(BaseModel):
     task: Literal["follow_up", "evaluate"]
     agent: Literal["interviewer", "judge"]
-    step: int = Field(ge=1, le=MAX_STEPS)
     payload: dict[str, Any]
 
 
-def build_planner_payload(
-    job_description: str,
-    skill_profile: dict[str, Any] | None = None,
-    weakness_top3: list[str] | None = None,
-) -> PlannerPayload:
-    """只返回结构化 Planner 契约；不在这里调用题库或模型。"""
-    return PlannerPayload(
-        jobDescription=job_description or "",
-        skillProfile=skill_profile,
-        weaknessTop3=list(weakness_top3 or [])[:3],
-    )
-
-
-def route(request: dict[str, Any], step: int = 1) -> Handoff:
+def route(request: dict[str, Any]) -> Handoff:
     """按任务路由；能从状态推导就不调用模型。"""
-    if step < 1 or step > MAX_STEPS:
-        raise StepBudgetExceeded(f"单轮步数 {step} 超出上限 {MAX_STEPS}")
     operation = request.get("operation")
     if operation == "follow_up":
         source = request.get("followUp") or {}
@@ -87,7 +61,7 @@ def route(request: dict[str, Any], step: int = 1) -> Handoff:
             resumeName=source.get("resumeName"),
             weaknessTop3=(source.get("weaknessTop3") or [])[:3],
         )
-        return Handoff(task="follow_up", agent="interviewer", step=step, payload=payload.model_dump())
+        return Handoff(task="follow_up", agent="interviewer", payload=payload.model_dump())
     if operation == "evaluate":
         source = request.get("evaluation") or {}
         payload = JudgePayload(
@@ -99,7 +73,7 @@ def route(request: dict[str, Any], step: int = 1) -> Handoff:
             durationSeconds=source.get("durationSeconds"),
             ownerId=source.get("ownerId", ""),
         )
-        return Handoff(task="evaluate", agent="judge", step=step, payload=payload.model_dump())
+        return Handoff(task="evaluate", agent="judge", payload=payload.model_dump())
     raise ValueError(f"不支持的 operation: {operation}")
 
 

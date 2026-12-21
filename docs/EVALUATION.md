@@ -187,7 +187,8 @@ uv run python aggregate_trace.py --input reports/ab-baseline.records.jsonl --gro
    所以 full 的分里有一部分能力属于规则而非模型——把闸门单列之后这个结论才可见。
 2. **repair 与 4200 预算在这批用例上仍未触发**（baseline 触发率都是 0），差异是抖动。
    这不是「没用」，而是「30 例短回答压不出它们」；注意 `no_guard` 的 repair 触发率是 3%，
-   说明校验/修复链只在决策不一致时才会被用到。
+   说明校验/修复链只在决策不一致时才会被用到。**行为覆盖改由 `tests/test_long_context.py` 承担**：
+   超长回答/超长历史真的触发裁剪，非法输出真的触发一次 repair。
 3. **模型选工具仍是纯成本**：通过数不变，工具调用 0.33 → 0.63 次/例，
    prompt token +19.5，p50 +4.16s。所以 `PYTHON_TOOL_SELECTION` 默认 `static`，
    只在「检索需求随证据变化」的场景开 `llm`。
@@ -227,3 +228,21 @@ uv run python evaluate.py --mode consistency --case-id too_lenient-01
 ```
 
 报告只写真实执行结果；如果模型不可用、judge 同源或未配置，脚本会明确报 `not_run`/拒绝执行。
+
+## 6. 变更记录（2026-12-22）
+
+| 变更 | 原因 | 验证 |
+| --- | --- | --- |
+| 移除 `MAX_STEPS` / `StepBudgetExceeded` / `Handoff.step` / `PlannerPayload` / `build_planner_payload` | 图是固定 DAG，没有环，步数上限在生产路径不可达，属装饰性代码；留着会被问「什么时候触发」 | `tests/test_supervisor.py` 改为断言不存在 |
+| 新增 `tests/test_long_context.py`（3 例） | 消融里 repair 与 4200 预算触发率都是 0，说明这两层「写了但没跑过」 | 4000+ token 回答被裁到 600、9 轮历史压缩后裁到 1200、repair 恰好 1 次 |
+| 新增 `tests/test_degrade_matrix.py`（4 例）+ `reports/degrade-matrix.md` | 替代「跨实现收益」的缺口：改造后可证明的是「故障时仍可用」 | MCP 丢 / LLM 丢 / 输出非法 / 工具选择失败，全部 `degraded=true` 且返回可用结果 |
+| 降级原因统一为 `异常类型: 消息`，多条用 `;` 合并 | 之前回退原因只带 message，排查时分不清是哪种异常 | 故障矩阵逐条断言 |
+| 数据集 v3 + judge 去数字阈值 + `human-review` 加 `caseDigest` | 见第 1、2 节；用例内容变了，旧「已复核」必须自动失效 | full 30/30；pytest 87 passed |
+
+### 6.1 明确不做的：与原 Java provider 的 A/B
+
+仓库根目录只有 `.env.example`，没有 `Ali_API_KEY`，Java 侧原 provider 调不了真实模型，A/B 无法执行
+（与 `docs/VERIFICATION.md` 第 9.4 节的 `not_run` 一致）。
+
+因此对外口径是：**「改造后可回退、可降级、每层作用可量化」，而不是「改造后更准」**——
+前者有开关注释测试、故障矩阵与消融数据支撑；后者需要凭证，属已知缺口，不编数字。
