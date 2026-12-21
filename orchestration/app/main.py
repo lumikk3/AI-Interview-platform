@@ -9,6 +9,7 @@ from typing import Any
 from fastapi import FastAPI, HTTPException
 from langgraph.types import Command
 
+from app.checkpoint import RedisTTLSaver
 from app.config import get_settings
 from app.contracts.models import OrchestratorRequest, OrchestratorResponse, ResumeRequest, TraceItem
 from app.llm import StructuredLlm
@@ -21,6 +22,26 @@ logger = logging.getLogger(__name__)
 
 _compiled: Any = None
 _tool_context: McpTools | None = None
+_checkpointer_client: Any = None
+
+
+def _build_checkpointer() -> Any:
+    """按配置选择 checkpoint 后端；Redis 不可用时降级为单轮内存，不阻塞主流程。"""
+    global _checkpointer_client
+    if settings.checkpointer.lower() != "redis":
+        return None
+    try:
+        import redis
+
+        _checkpointer_client = redis.Redis.from_url(settings.redis_url, decode_responses=False)
+        _checkpointer_client.ping()
+        saver = RedisTTLSaver(_checkpointer_client, settings.checkpoint_ttl_seconds)
+        logger.info("checkpointer=redis ttl=%ss", settings.checkpoint_ttl_seconds)
+        return saver
+    except Exception as exc:  # noqa: BLE001 - Redis 不可用时必须保持服务可启动
+        _checkpointer_client = None
+        logger.warning("Redis checkpointer 不可用，回退 InMemorySaver: %s", type(exc).__name__)
+        return None
 
 
 @asynccontextmanager
@@ -33,11 +54,17 @@ async def lifespan(_: FastAPI):
     except Exception as exc:
         _tool_context.unavailable_reason = type(exc).__name__
         logger.warning("MCP 初始化失败或超时，图以降级模式启动", exc_info=True)
-    _compiled = OrchestrationNodes(settings, StructuredLlm(settings), _tool_context).build()
-    logger.info("orchestration graph ready, mcp=%s", settings.mcp_transport)
+    checkpointer = _build_checkpointer()
+    _compiled = OrchestrationNodes(settings, StructuredLlm(settings), _tool_context).build(
+        checkpointer=checkpointer
+    )
+    logger.info("orchestration graph ready, mcp=%s, checkpointer=%s",
+                settings.mcp_transport, settings.checkpointer)
     try:
         yield
     finally:
+        if _checkpointer_client is not None:
+            _checkpointer_client.close()
         if _tool_context and _tool_context.is_open:
             await _tool_context.__aexit__(None, None, None)
 

@@ -5,6 +5,9 @@ artifacts
 docs
 **/target
 **/node_modules
+# 受限网络下 Dockerfile.local 需要复用已构建的 jar；正常 Dockerfile 不会 COPY 它。
+!consumer/target/
+!consumer/target/consumer-0.0.1-SNAPSHOT.jar
 web/dist
 .idea
 .env

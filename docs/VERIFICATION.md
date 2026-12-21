@@ -20,7 +20,7 @@
 | 命令 | 结果 |
 | --- | --- |
 | `.\mvnw.cmd -pl consumer -am test` | **387 tests, 0 failures, 0 errors, 20 skipped；BUILD SUCCESS**（23.8s） |
-| `uv run pytest -q` | **63 passed, 1 warning**（LangGraph 依赖的 pending deprecation warning） |
+| `uv run pytest -q` | **65 passed, 1 warning**（LangGraph 依赖的 pending deprecation warning） |
 | `uv run ruff check app tests evaluate.py verify_tools_contract.py` | **All checks passed** |
 | `uv run python verify_tools_contract.py` | **status=ok**，校验名称、参数类型、required |
 | `uv run python evaluate.py --mode smoke` | **8/8, passRate=1.0, gatePassed=true, llmIntegrated=false**，exit 0 |
@@ -91,11 +91,28 @@ orchestration graph ready, mcp=sse
 
 证据：[`rollback.json`](evidence/rollback.json)。
 
-## 8. Docker / 全容器链路
+## 8. Docker / 全容器链路（本地 override 已启动）
 
-- Compose 配置解析通过；
-- **镜像构建未完成**：`docker compose --profile full up -d --build` 在拉取 `eclipse-temurin:21-jdk-alpine`、`node:22-alpine`、`nginx:alpine` 时失败，原因是当前网络访问 Docker Hub 超时/无法获取 token。
-- 因此本轮不使用“Vue → Java → Python → MCP 全容器链路已通过”的表述；已用本机 Java + Python + 真实 SSE MCP + 真实 Docker 沙箱替代验证核心链路。
+标准 Dockerfile 的 Docker Hub 在线构建仍被网络阻塞；本轮使用受限网络 override 完成：
+
+```powershell
+docker compose -f docker-compose.yml -f docker-compose.local.yml --profile full up -d --build
+```
+
+本机已实际启动 6 个容器：
+
+| 容器 | 地址 | 状态 |
+| --- | --- | --- |
+| light-interview-backend | 127.0.0.1:58088 | Up，health `UP`，`Registered tools: 3` |
+| light-interview-orchestrator | 127.0.0.1:58090 | Up，health `ok`，`mcp=sse` |
+| light-interview-web | 127.0.0.1:58080 | Up，HTTP 200 |
+| light-interview-postgres | 127.0.0.1:55433 | healthy，22 个 Flyway 迁移 |
+| light-interview-redis | 127.0.0.1:56379 | healthy |
+| light-interview-s3mock | 127.0.0.1:59090 | Up |
+
+容器内 orchestrator 通过 `http://backend:8088/sse` 建立持久 MCP 会话，`follow_up` 返回 200，trace 的 `retrieve` 节点 `tool=mcp`。以 `PYTHON_CHECKPOINTER=redis`、`PYTHON_CHECKPOINT_TTL_SECONDS=120` 重建 orchestrator 后，启动日志为 `checkpointer=redis ttl=120s`；容器内 interrupt 产生 Redis key，`TTL=120`、`STRLEN=2419`，resume 后 key 被清理。
+
+说明：`Dockerfile.local` 复用已构建的 `consumer/target/*.jar` 与 `web/dist`，`web/Dockerfile.local` 复用已构建静态站；基础镜像来自 DaoCloud 镜像并 retag。标准 `Dockerfile` 仍是生产推荐路径，但在当前网络不可用。
 
 ## 9. 真实模型评测结果（已执行并达标）
 
@@ -149,14 +166,38 @@ uv run python evaluate.py --mode consistency --case-id too_lenient-01
 
 说明：未校准前，同一 provider 的原始分数方差为 **19.84**、极差 12。当前稳定性来自“5 次采样取中位 + rubric 四档校准（25/50/70/90）”，不是 provider 原生 deterministic；报告明确记录这一层。
 
-## 9.3 未完成 / 不能宣称
+### 9.3 Redis TTL checkpointer（已实现并实测）
+
+新增 `app/checkpoint.py` 的 `RedisTTLSaver`：沿用 `InMemorySaver` 的单轮状态，按 thread `SETEX` 到 Redis，默认 TTL 3600 秒；不依赖 RedisJSON/RediSearch，Compose 现有 `redis:7.2-alpine` 可用。
+
+本机实测（真实 Redis 6379/5）：
+
+```powershell
+$env:PYTHON_CHECKPOINTER='redis'
+$env:PYTHON_REDIS_URL='redis://127.0.0.1:6379/5'
+$env:PYTHON_CHECKPOINT_TTL_SECONDS='120'
+$env:PYTHON_DECISION_TIMEOUT_SECONDS='30'
+uv run uvicorn app.main:app --host 127.0.0.1 --port 8092
+```
+
+- 启动日志：`checkpointer=redis ttl=120s`；
+- interrupt 后 Redis key `orchestration:checkpoint:redis-verify:ttl` 的 `TTL=120`，大小 2410 bytes；
+- 同 thread reserve 成功，返回 trace `supervise/load_context/retrieve/context/followup/emit`，耗时约 3.8s；
+- resume 完成后 key 被清理（`delete_thread`）；
+- 强制 `EXPIRE key 1` 过期后重启服务，resume 返回 **404**，证明 TTL 后不再可恢复；
+- Redis 只存临时图状态，没有业务答案/报告/题库。
+
+说明：生产多实例需要把同步 Redis client 与异步生命周期进一步对齐；当前实现适用于单实例 Compose/演示，K8s 多副本仍需额外改造。
+
+## 9.4 未完成 / 不能宣称
 
 | 项 | 状态 | 原因 |
 | --- | --- | --- |
 | 30 例 full 达标 | ✅ 已达标 | 29/30，96.67%，门禁 exit 0 |
 | 评分一致性达标 | ✅ 已达标 | 方差 0.0、极差 0.0（档位校准 + 5 次采样） |
-| 10% 人工抽检 | 🟡 待人工 | 3 例样本已生成，`reviewed=false` |
-| 全容器 Compose 起服务 | `not_run` | Docker Hub 网络阻塞 |
+| 10% 人工抽检 | ✅ 已完成 | 3/3 `reviewed=true`（reviewer=zhongyue） |
+| 全容器 Compose 起服务 | ✅ 已完成 | 本地 override 6 容器 Up；标准 Docker Hub 构建仍受网络限制 |
+| Redis TTL checkpointer | ✅ 已完成 | `RedisTTLSaver` + 真实 Redis TTL/404 实测 |
 | 真实模型原 Spring AI provider 回滚调用 | `not_run` | 无有效 DashScope 凭证；回滚验证由启动 + 单测覆盖 |
 
 ## 10. 方案书 13 项验收矩阵
@@ -173,7 +214,7 @@ uv run python evaluate.py --mode consistency --case-id too_lenient-01
 | 8 | 开关关闭时能够回滚 | ✅ | health UP + `PythonOrchestratorRollbackTest` |
 | 9 | 30 例评测结构完整 | ✅ | 30 = 6×5；smoke 固定 8 |
 | 10 | smoke 低于 90% 会阻断 | ✅ | 8/8、gatePassed；CI 非零退出 |
-| 11 | README 与代码/测试结果一致 | ✅ | 387/63/8-of-8/契约；真实 full/一致性结果已回填 |
+| 11 | README 与代码/测试结果一致 | ✅ | 387/65/8-of-8/契约；真实 full/一致性结果已回填 |
 | 12 | 没有第二套业务状态源 | ✅ | Python 无业务表；checkpoint 单轮临时状态 |
 | 13 | 未联调项明确标注，不伪造结果 | ✅ | 本文件第 9/9.3 节；full 29/30、一致性 0.0 与档位校准时如实记录 |
 
@@ -181,4 +222,4 @@ uv run python evaluate.py --mode consistency --case-id too_lenient-01
 
 **已真实验证并达标：** Java 主系统启动、3 个 MCP 工具注册、Python SSE MCP 调用、真实 Docker 沙箱判题、interrupt/resume、MCP 失败降级、开关关闭启动、smoke 8/8、工具契约类型一致、真实 LLM full **29/30（96.67%，门禁 exit 0）**、一致性 **方差 0.0 / 极差 0.0**。
 
-**仍未完成：** 10% 人工抽检 3 例待填写；全容器 Compose 因 Docker Hub 网络未启动；原 Spring AI provider 的真实模型回滚调用未执行（开关回滚由启动 + 单测覆盖）。一致性稳定性包含“5 次采样 + rubric 四档校准”，报告已明示，不把它伪装成 provider 原生确定性。
+**仍未完成：** 原 Spring AI provider 的真实模型回滚调用未执行（开关回滚由启动 + 单测覆盖）；标准 Dockerfile 的 Docker Hub 在线构建仍受网络限制，当前全栈使用本地/离线 override。一致性稳定性包含“5 次采样 + rubric 四档校准”，报告已明示，不把它伪装成 provider 原生确定性。

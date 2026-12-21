@@ -38,6 +38,8 @@ class Settings(BaseSettings):
     java_backend_url: str = "http://127.0.0.1:8088"
 
     checkpointer: str = "memory"
+    redis_url: str = "redis://127.0.0.1:6379/0"
+    checkpoint_ttl_seconds: int = 3600
     log_level: str = "INFO"
     max_context_tokens: int = 4200
 

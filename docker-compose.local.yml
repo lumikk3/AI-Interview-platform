@@ -1,0 +1,13 @@
+# 受限网络下的 Compose 覆盖：使用本地已构建的 jar / dist，避免拉 JDK/Node。
+# 用法：
+#   docker compose -f docker-compose.yml -f docker-compose.local.yml --profile full up -d --build
+services:
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile.local
+
+  web:
+    build:
+      context: ./web
+      dockerfile: Dockerfile.local

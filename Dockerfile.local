@@ -1,0 +1,7 @@
+# 离线/受限网络构建：不拉 JDK/Node 构建镜像，直接用已构建的 jar 和已构建的 web/dist。
+# 正常有 Docker Hub 时请使用根目录 Dockerfile。
+FROM eclipse-temurin:21-jre-alpine
+WORKDIR /app
+COPY consumer/target/consumer-0.0.1-SNAPSHOT.jar app.jar
+EXPOSE 8088
+ENTRYPOINT ["java", "-XX:MaxRAMPercentage=75", "-jar", "app.jar"]

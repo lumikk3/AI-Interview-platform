@@ -108,7 +108,7 @@ uv run python evaluate.py --mode full --gate
 2. 增加“确定性追问闸门”：完整证据或明确拒答不再硬追问；不完整回答仍必须追问。
 3. judge 的通过标准按类别写入 Prompt；judge 两次调用并发，通过取两次布尔多数，分数仍取中位数。
 
-报告：[`orchestration/reports/full-report.md`](../orchestration/reports/full-report.md)；人工抽检样本：[`orchestration/reports/human-review.jsonl`](../orchestration/reports/human-review.jsonl)，3 例均 `reviewed=false`。
+报告：[`orchestration/reports/full-report.md`](../orchestration/reports/full-report.md)；人工抽检样本：[`orchestration/reports/human-review.jsonl`](../orchestration/reports/human-review.jsonl)，3 例均已人工复核（`reviewed=true`，reviewer=zhongyue）。
 
 ### consistency（真实执行，已达标）
 
@@ -135,14 +135,14 @@ uv run python evaluate.py --mode consistency --case-id too_lenient-01
 
 报告：[`orchestration/reports/consistency.md`](../orchestration/reports/consistency.md)。
 
-**结论：** 真实评测链路已跑通并达到项目目标：full 29/30（96.67%，90% 门禁通过），一致性方差 0.0、极差 0.0。人工抽检仍待人工填写；全容器链路仍因 Docker Hub 网络未启动。
+**结论：** 真实评测链路已跑通并达到项目目标：full 29/30（96.67%，90% 门禁通过），一致性方差 0.0、极差 0.0。人工抽检 3/3 已复核；全容器链路仍因 Docker Hub 网络未启动。
 
 ## 4. 门禁与 CI
 
 - PR 阶段固定执行 smoke 8 例；通过率 <90% 返回非零并阻断合并。
 - CI 同时执行 Java 测试、Python pytest、Ruff、工具契约校验。
 - full 只在有显式凭证时执行；未配置时 `not_run` 且不阻断确定性门禁。
-- 人工抽检未完成前，不得把 judge 结论当作最终结论。
+- 人工抽检已完成（3/3）；后续新增用例仍需重新抽检。
 
 ## 5. 需要什么才能得到真实 full 结果
 

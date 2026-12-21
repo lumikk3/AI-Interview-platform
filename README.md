@@ -306,7 +306,7 @@ Vue → Java(不变) → 内部 HTTP → Python LangGraph → MCP client → MCP
 
 - **Python 只负责**：一轮追问决策 `follow_up`、一轮评分决策 `evaluate`、该轮临时上下文与执行轨迹。
 - **Java 继续负责**：出题、报告、错题本、训练计划、持久化、题库、简历、代码沙箱、额度租约与最终业务校验。
-- Python checkpointer 只保存一轮临时图和执行轨迹，不是第二套业务状态源。生产可将 `InMemorySaver` 替换为带 TTL 的 Redis checkpointer，但仍只存临时状态，不存答案、报告或题库事实。
+- Python checkpointer 只保存一轮临时图和执行轨迹，不是第二套业务状态源。默认 `InMemorySaver`；已实现 `RedisTTLSaver`（`PYTHON_CHECKPOINTER=redis` + `SETEX` TTL），仍只存临时状态，不存答案、报告或题库事实。
 - `thread_id = session_id:turn_no`，Java adapter 使用 `sessionId:round`；没有 sessionId 时以 `answerId` 哈希兜底。
 - 正常 Java 调用携带完整回答，图直接执行；显式设置 `useInterrupt=true` 且答案为空时，图在 `load_context` 用 `interrupt()` 挂起，`POST /v1/decisions/{thread_id}/resume` 用 `Command(resume=answer)` 恢复。幂等来自同一个 checkpoint。
 
@@ -363,7 +363,7 @@ Supervisor 不是“多个 Agent 群聊”，而是规则优先的路由器与�
 2. 规则：是否该追问、是否重复历史、`citeSpan` 是否来自当前答案、评分区间；
 3. LLM-as-judge：独立 provider、温度 0、两次取中位数、10% 人工抽检。
 
-smoke 固定 8 例，PR 阶段真实执行确定性图路径，低于 90% 非零退出并阻断合并。full 30 例与 consistency 5 次评分需要真实生成模型 + 独立 judge 凭证；未配置时明确输出 `not_run` 并生成报告，不伪造通过率。人工抽检生成 3 例 `human-review.jsonl`，默认 `reviewed=false`。
+smoke 固定 8 例，PR 阶段真实执行确定性图路径，低于 90% 非零退出并阻断合并。full 30 例与 consistency 5 次评分需要真实生成模型 + 独立 judge 凭证；未配置时明确输出 `not_run` 并生成报告，不伪造通过率。人工抽检生成 3 例 `human-review.jsonl`，本轮 3/3 已复核。
 
 ### 8. 启动与验证
 
@@ -388,28 +388,33 @@ uv run python evaluate.py --mode consistency --case-id too_lenient-01
 export JAVA_HOME=/path/to/jdk-21
 ./mvnw -pl consumer -am test
 
-# Docker：配置校验；镜像构建需要能访问 Docker Hub
+# Docker：标准构建需要能访问 Docker Hub；受限网络用本地 override（复用已构建 jar/dist）
 docker compose config --quiet
 docker compose --profile full config --quiet
+docker compose -f docker-compose.yml -f docker-compose.local.yml --profile full up -d --build
 ```
 
 ### 8.1 本轮真实验收结果与边界
 
 本轮在 Windows + JDK 21.0.11 上连接临时 pgvector `127.0.0.1:55432/interview` 启动 Java 应用：Flyway 完成 22 个迁移，`Registered tools: 3`，`/actuator/health=UP`。Python 使用持久 SSE 会话连接 `http://127.0.0.1:8088/sse`，`follow_up` 与 `evaluate` 均经真实 MCP 会话调用 `search_resume_chunks` / `search_question_bank`，seed 数据返回检索片段（context `retrieval` 60/66 tokens）；`run_code_judge` 真实调用 Java Docker 沙箱执行 Python 代码，返回 `passed=1/1, runtimeMs=696`。interrupt/resume 返回 200，恢复后的 trace 不重复已执行节点。将 MCP 指向不可达端口后，HTTP 仍返回 200 + `degraded=true`，降级原因同时包含 `McpToolError` 与 LLM 未配置。`PRACTICE_ORCHESTRATOR_ENABLED=false` 的 Java 实例 health 为 `UP`，`PythonOrchestratorRollbackTest` 验证 adapter 不注册。
 
-固定结果：Java **387 tests, 0 failures, 0 errors, 20 skipped；BUILD SUCCESS**；Python **63 passed**；smoke **8/8, passRate=1.0, llmIntegrated=false**；契约校验 **status=ok（名称/类型/required）**。
+受限网络下，Docker Hub 标准构建仍不可用；已提供 [`docker-compose.local.yml`](docker-compose.local.yml) + [`Dockerfile.local`](Dockerfile.local) + [`web/Dockerfile.local`](web/Dockerfile.local)，复用已构建 jar/dist 和 DaoCloud 镜像。实测 6 个容器全部启动：backend（58088）、orchestrator（58090）、web（58080）、postgres（55433）、redis（56379）、s3mock（59090）；backend health `UP`、`Registered tools: 3`，orchestrator `checkpointer=redis, ttl=120s, mcp=sse`，web 返回 200，容器内 `follow_up` 经 SSE MCP 成功走到 `retrieve`；interrupt 后 Redis key TTL=120s，resume 后清理。
+
+Redis TTL checkpointer 已实现并实测：`app/checkpoint.py` 的 `RedisTTLSaver`（普通 Redis SETEX，不依赖 RedisJSON/RediSearch）；实际 interrupt 后 key TTL=120s，重启服务并强制过期后 resume 返回 404。启用方式：`PYTHON_CHECKPOINTER=redis` + `PYTHON_REDIS_URL` + `PYTHON_CHECKPOINT_TTL_SECONDS`。
+
+固定结果：Java **387 tests, 0 failures, 0 errors, 20 skipped；BUILD SUCCESS**；Python **65 passed**；smoke **8/8, passRate=1.0, llmIntegrated=false**；契约校验 **status=ok（名称/类型/required）**。
 
 **真实模型评测（2026-12-21，已达标）：** 生成模型 `deepseek-v4.1-flash`、独立 judge `mimo-v2.6-flash`。30 例 full 通过 **29/30（96.67%）**，90% 门禁 **True**；分类为 `should_followup 4/5`、`should_not_followup 5/5`、`off_topic 5/5`、`out_of_scope 5/5`、`too_strict 5/5`、`too_lenient 5/5`。唯一失败是 `should_followup-05`（该追问但没追问）。
 
 同一回答跑 5 次评分：`[25, 25, 25, 25, 25]`，均值 25.0、方差 **0.0**、极差 **0.0**，达到方差 ≤0.3、极差 ≤1 的目标。稳定性来自两层确定性校准：评分档位对齐（25/50/70/90）+ 5 次采样取中位；未校准时同一 provider 的原始方差曾为 19.84，说明 provider 并不真正保证 temperature=0 的确定性。报告见 [`reports/full-report.md`](orchestration/reports/full-report.md)、[`reports/consistency.md`](orchestration/reports/consistency.md)，评测说明见 [docs/EVALUATION.md](docs/EVALUATION.md)。
 
-10% 人工抽检 3 例已生成，`reviewed=false` 待人工填写。
+10% 人工抽检 3 例已生成，**3/3 已人工复核**（reviewer=zhongyue）。
 
-**仍未完成 / 不能宣称：** 10% 人工抽检结论；Docker Compose 全容器链路（镜像构建因 Docker Hub 网络不可达失败，只验证了 `config` 解析）。真实模型 full 与一致性已真实执行并达标，但不能把人工抽检说成已完成。
+**仍未完成 / 不能宣称：** 原 Spring AI provider 的真实模型回滚调用未执行；标准 Dockerfile 的 Docker Hub 在线构建仍受网络限制，当前链路使用本地/离线 override 完成。K8s、压测、夜间调度仍不在本次范围。
 
 ### 9. 结论
 
-本次交付的是 LangGraph/MCP 灰度外壳，不是把整个 Java 项目重写。业务数据仍只有一个事实源；新链路有真实 MCP/SSE、真实沙箱判题、可回滚开关、确定性 smoke 门禁，以及真实模型 29/30 full 与 0.0 方差的一致性结果。评分稳定性通过档位校准与采样实现，不是把失败改写成通过；人工抽检与全容器链路仍明确保留为未完成项。
+本次交付的是 LangGraph/MCP 灰度外壳，不是把整个 Java 项目重写。业务数据仍只有一个事实源；新链路有真实 MCP/SSE、真实沙箱判题、可回滚开关、确定性 smoke 门禁、真实模型 29/30 full、0.0 方差一致性、Redis TTL checkpointer，以及本地 override 的 6 容器全链路。评分稳定性通过档位校准与采样实现，不是把失败改写成通过；人工抽检已完成。
 
 ## 适合谁
 
@@ -436,3 +441,4 @@ Apache License 2.0。基于 [guangge](https://github.com/xgwangdl) 的 AI-Interv
 ---
 
 > 面试是练出来的，不是背出来的。如果这个仓库能帮你更从容地走进下一场面试，点一个 Star，让下一个人也能找到它。
+

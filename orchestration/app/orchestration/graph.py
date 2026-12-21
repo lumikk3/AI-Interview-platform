@@ -362,7 +362,7 @@ class OrchestrationNodes:
         started = time.perf_counter()
         return {"trace": [_trace("emit", "supervisor", None, started, aggregate(state))]}
 
-    def build(self):
+    def build(self, checkpointer=None):
         graph = StateGraph(GraphState)
         graph.add_node("load_context", self.load_context)
         graph.add_node("retrieve", self.retrieve)
@@ -376,7 +376,7 @@ class OrchestrationNodes:
                                     {"evaluate": "evaluate", "emit": "emit"})
         graph.add_edge("evaluate", "emit")
         graph.add_edge("emit", END)
-        return graph.compile(checkpointer=InMemorySaver())
+        return graph.compile(checkpointer=checkpointer or InMemorySaver())
 
 
 

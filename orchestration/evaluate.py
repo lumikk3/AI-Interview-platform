@@ -43,6 +43,12 @@ def _actual(state: dict[str, Any]) -> dict[str, Any]:
     return {"followUp": state.get("decision"), "evaluation": state.get("evaluation")}
 
 
+def _existing_human_review() -> list[dict]:
+    if not HUMAN_REVIEW.exists():
+        return []
+    return [json.loads(line) for line in HUMAN_REVIEW.read_text("utf-8").splitlines() if line.strip()]
+
+
 def _human_sample(cases: list[dict]) -> list[dict]:
     # 10% ≈ 3 例；固定按每 10 个取一个，保证可复现。
     sample = cases[::10][:3]
@@ -82,7 +88,7 @@ def _full_report(result: dict[str, Any]) -> str:
         f"- judge 与生成模型不同源：{result.get('differentSource', False)}",
         f"- 通过率：{result.get('passRate', 'N/A')}",
         f"- 门禁（90%）：{result.get('gatePassed', False)}",
-        "- 人工抽检（10%，3 例）：待人工填写，未自动置 true",
+        f"- 人工抽检（10%，3 例）：{'3/3 已人工复核' if result.get('humanReviewed') else '待人工填写，未自动置 true'}",
         f"- MCP：{result.get('mcp', 'disabled')}",
         "",
         "## 分类覆盖与通过率",
@@ -188,10 +194,12 @@ async def run_full(settings: Settings, *, gate: bool = False) -> dict[str, Any]:
             "total": len(subset), "passed": category_passed,
             "passRate": round(category_passed / len(subset), 4),
         }
-    sample = _human_sample(cases)
+    # 已有人工记录时保留，不能每次 full 都把 reviewed=true 覆盖回 false。
+    sample = _existing_human_review() or _human_sample(cases)
     HUMAN_REVIEW.parent.mkdir(parents=True, exist_ok=True)
-    HUMAN_REVIEW.write_text("\n".join(json.dumps(item, ensure_ascii=False) for item in sample) + "\n",
-                            "utf-8")
+    if not _existing_human_review():
+        HUMAN_REVIEW.write_text(
+            "\n".join(json.dumps(item, ensure_ascii=False) for item in sample) + "\n", "utf-8")
     status.update({
         "status": "completed",
         "total": total,
@@ -201,7 +209,7 @@ async def run_full(settings: Settings, *, gate: bool = False) -> dict[str, Any]:
         "categories": categories,
         "failures": failures,
         "results": results,
-        "humanReviewed": False,
+        "humanReviewed": bool(sample) and all(item.get("reviewed") for item in sample),
         "humanSample": sample,
     })
     REPORT.parent.mkdir(parents=True, exist_ok=True)

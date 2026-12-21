@@ -38,6 +38,7 @@ END
 - 正常 Java 请求携带完整回答时直接走完图，不触发 `interrupt()`。
 - 只有显式 `useInterrupt=true` 且回答为空时，`load_context` 挂起；`POST /v1/decisions/{thread_id}/resume` 以 `Command(resume=answer)` 恢复。
 - checkpointer 只保留单轮临时状态与轨迹，完成后清理；幂等依赖同一 checkpoint，不承担业务持久化。
+- 默认 `InMemorySaver`；生产可设 `PYTHON_CHECKPOINTER=redis`，`RedisTTLSaver` 按 thread `SETEX`，TTL 默认 3600s（普通 Redis 7/8 可用，不依赖 RedisJSON/RediSearch）。
 - 每次请求返回 `context` 报告：`tokens / promptTokens / outputReserve / total / limit / degradedFields / withinBudget`，不返回业务原文。
 
 ## Supervisor 与 typed handoff

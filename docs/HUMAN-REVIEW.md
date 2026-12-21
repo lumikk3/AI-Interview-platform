@@ -1,6 +1,6 @@
-# 10% 人工抽检证据（待人工确认）
+# 10% 人工抽检证据（已确认）
 
-> 本文件由脚本生成，只把 actual / rule / judge 放在一起；`reviewed` 仍由人工填写，不能自动置真。
+> 本文件由脚本生成，只把 actual / rule / judge 放在一起；`reviewed` 已由人工填写（reviewer=zhongyue），脚本不自动置真。
 
 ## should_followup-01（should_followup）
 
