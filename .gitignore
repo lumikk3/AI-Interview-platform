@@ -1,0 +1,56 @@
+node_modules
+HELP.md
+target/
+!.mvn/wrapper/maven-wrapper.jar
+!**/src/main/**/target/
+!**/src/test/**/target/
+
+### STS ###
+.apt_generated
+.classpath
+.factorypath
+.project
+.settings
+.springBeans
+.sts4-cache
+
+### IntelliJ IDEA ###
+.idea
+*.iws
+*.iml
+*.ipr
+
+### NetBeans ###
+/nbproject/private/
+/nbbuild/
+/dist/
+/nbdist/
+/.nb-gradle/
+build/
+!**/src/main/**/build/
+!**/src/test/**/build/
+
+### VS Code ###
+.vscode/
+/Audio/
+/frontend/generated/
+
+### Vite / Vue build output ###
+dist/
+/web/.vite/
+
+### Local configuration and secrets ###
+.env
+.env.local
+
+### Local recording storage (practice.media.storage-dir) ###
+/data/
+
+### E2E 审计产物（scripts/e2e-real-providers.ps1） ###
+/artifacts/
+
+### 本地前端开发服务器日志 ###
+/web-dev.log
+/web-dev.err.log
+/web/vite-local.out.log
+/web/vite-local.err.log

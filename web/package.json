@@ -1,0 +1,29 @@
+{
+  "name": "light-interview-web",
+  "private": true,
+  "version": "1.0.0",
+  "license": "Apache-2.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 0.0.0.0",
+    "build": "vite build",
+    "test": "vitest run",
+    "test:e2e": "node scripts/browser-auth-smoke.mjs",
+    "preview": "vite preview --host 0.0.0.0"
+  },
+  "dependencies": {
+    "@element-plus/icons-vue": "2.3.2",
+    "element-plus": "2.14.4",
+    "monaco-editor": "^0.52.2",
+    "pinia": "2.3.1",
+    "vue": "3.5.41",
+    "vue-i18n": "^11.4.16",
+    "vue-router": "4.6.4"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "5.2.4",
+    "playwright": "^1.64.1",
+    "vite": "6.4.3",
+    "vitest": "^3.2.7"
+  }
+}
