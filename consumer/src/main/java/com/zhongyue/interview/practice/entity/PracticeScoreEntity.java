@@ -10,7 +10,7 @@ import java.time.Instant;
 import java.util.UUID;
 
 /**
- * 一道题的成绩快照，独立于场次保留（见 V9 迁移与 docs/PRACTICE-ARCHIVE-REQUIREMENTS.md）。
+ * 一道题的成绩快照，独立于场次保留（见 V9 迁移）。
  *
  * 只存分数与维度，**不存转写、不存录像** —— 档案要长期留着，隐私面就得尽量小。
  */

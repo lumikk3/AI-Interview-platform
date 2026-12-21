@@ -330,8 +330,7 @@ npm --prefix web run build      # 产物在 web/dist
 ## 已知限制
 
 - ~~**真实模型调用未验证**~~：2026-10-10 用有效 `Ali_API_KEY` 逐条验证通过 —— AI 出题、
-  Paraformer 转写、Sambert 合成、Spring AI 评分四条链路都真实返回过，详见
-  [STATUS.md](STATUS.md) 的「真实供应商验证结果」。
+  Paraformer 转写、Sambert 合成、Spring AI 评分四条链路都真实返回过。
 - **真人录像 + 真实模型同场**：录像链路与真实模型链路都已各自验证，但两者组合在同一场会话里
   还没跑过（真人录像当时配的是兜底供应商），需要摄像头授权。
 - **数字人口型**：播放面试官语音时用 Web Audio 的时域能量驱动口型，接不上分析器就退回状态动画

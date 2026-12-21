@@ -1,11 +1,14 @@
-node_modules
+# 依赖与构建产物
+node_modules/
 HELP.md
 target/
 !.mvn/wrapper/maven-wrapper.jar
 !**/src/main/**/target/
 !**/src/test/**/target/
+dist/
+/web/.vite/
 
-### STS ###
+# IDE
 .apt_generated
 .classpath
 .factorypath
@@ -13,52 +16,50 @@ target/
 .settings
 .springBeans
 .sts4-cache
-
-### IntelliJ IDEA ###
-.idea
+.idea/
 *.iws
 *.iml
 *.ipr
+.vscode/
 
-### NetBeans ###
+# 其它工具
 /nbproject/private/
 /nbbuild/
-/dist/
 /nbdist/
 /.nb-gradle/
 build/
 !**/src/main/**/build/
 !**/src/test/**/build/
-
-### VS Code ###
-.vscode/
 /Audio/
 /frontend/generated/
 
-### Vite / Vue build output ###
-dist/
-/web/.vite/
-
-### Local configuration and secrets ###
+# 本地配置与密钥
 .env
 .env.local
 
-### Local recording storage (practice.media.storage-dir) ###
+# 本地录制存储（practice.media.storage-dir）
 /data/
 
-### E2E 审计产物（scripts/e2e-real-providers.ps1） ###
+# 端到端审计产物（scripts/e2e-real-providers.ps1、浏览器认证冒烟）
 /artifacts/
+/reports/
 
-### 本地前端开发服务器日志 ###
+# 本地前端开发服务日志
 /web-dev.log
 /web-dev.err.log
 /web/vite-local.out.log
 /web/vite-local.err.log
+*.log
+
+# Python 编排服务本地环境
 orchestration/.venv/
 orchestration/.pytest_cache/
 orchestration/**/__pycache__/
 orchestration/.env
-*.log
 
-### 本地 Spring 配置元数据运行产物 ###
+# 本地 Spring 配置元数据运行产物
 /META-INF/
+
+# 素材处理脚本的中间预览图（跑脚本时生成，不入库）
+/docs/images/*-preview.png
+/docs/images/avatar-blink-check.png

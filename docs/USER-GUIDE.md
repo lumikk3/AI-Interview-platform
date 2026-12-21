@@ -4,7 +4,7 @@
 
 - 部署与全部环境变量：见 [DEPLOYMENT.md](DEPLOYMENT.md)
 - 代码结构与实现原理：见 [ARCHITECTURE.md](ARCHITECTURE.md)
-- 当前完成度与验收证据：见 [STATUS.md](STATUS.md)
+- 编排层改造与评测：见 [ORCHESTRATION.md](ORCHESTRATION.md) / [EVALUATION.md](EVALUATION.md)
 
 ---
 
@@ -653,4 +653,5 @@ rm -rf data/media
 | [README.md](../README.md) | 项目总览与快速开始 |
 | [DEPLOYMENT.md](DEPLOYMENT.md) | 部署、全部环境变量、对象存储切换 |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | 代码结构、数据流、扩展点 |
-| [STATUS.md](STATUS.md) | 逐项验收状态与验证证据 |
+| [ORCHESTRATION.md](ORCHESTRATION.md) | 编排层改造：图、MCP 工具与降级 |
+| [EVALUATION.md](EVALUATION.md) | Agent 行为评测与门禁 |

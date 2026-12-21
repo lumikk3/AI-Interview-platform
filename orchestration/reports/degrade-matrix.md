@@ -2,7 +2,7 @@
 
 > 这份矩阵回答的是「编排层改造之后**更可控**」，而不是「更准」。
 > 跨实现的准确率对照（Java provider vs Python 编排）因 Java 侧缺少模型凭证仍未做，
-> 见 `docs/VERIFICATION.md` 第 9.4 节；故障行为则是可测的，而且零成本、可进 CI。
+> 这一项目前记为 `not_run`；故障行为则是可测的，而且零成本、可进 CI。
 
 ## 四类故障与断言
 
@@ -20,8 +20,8 @@
 | 层级 | 覆盖内容 | 位置 |
 | --- | --- | --- |
 | 图级（可进 CI、零成本） | 上述 4 类故障的返回结构与降级原因 | `orchestration/tests/test_degrade_matrix.py` |
-| HTTP 级（历史真实请求） | MCP 指向 `127.0.0.1:65534` 时仍 200 + `degraded=true` | `docs/evidence/mcp-unavailable.json` |
-| 容器级 | MCP 初始化失败不阻止服务启动 | `docs/VERIFICATION.md` 第 6 节 |
+| HTTP 级（历史真实请求） | MCP 指向 `127.0.0.1:65534` 时仍 200 + `degraded=true` | 历史请求记录（未入库） |
+| 容器级 | MCP 初始化失败不阻止服务启动 | 本地实测 |
 
 ## 复跑
 

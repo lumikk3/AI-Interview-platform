@@ -1,6 +1,6 @@
 """故障降级矩阵：三类依赖故障 + 工具选择故障，必须在图内被兜住而不是抛出去。
 
-与 `docs/evidence/mcp-unavailable.json` 的 HTTP 级证据互补：这里是图级断言，
+与历史 HTTP 级真实请求的观察互补：这里是图级断言，
 可以直接进 CI、不花钱、不需要起 Java。
 """
 from __future__ import annotations

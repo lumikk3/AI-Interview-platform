@@ -6,7 +6,7 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * 训练档案：把一场一场的练习成绩拼成"最近状态 + 短板"（见 docs/PRACTICE-ARCHIVE-REQUIREMENTS.md）。
+ * 训练档案：把一场一场的练习成绩拼成"最近状态 + 短板"。
  *
  * 只做聚合，不引入新表：数据源就是还没过期的已完成练习及其评分
  * —— 保留策略仍是"7 天后连录像带记录一起清"，所以这里明确把范围写在 {@code scopeNote} 里，

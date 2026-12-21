@@ -1,8 +1,0 @@
-{
-  "checkedAt": "2026-12-20T19:39:24.981620+00:00",
-  "flag": "PRACTICE_ORCHESTRATOR_ENABLED=false",
-  "health": "UP",
-  "javaProcess": "local jar, temp PostgreSQL 55432, Redis 6379",
-  "unitTest": "PythonOrchestratorRollbackTest verifies adapter bean absent",
-  "note": "关闭开关后 Java 仍可启动；未调用 Python 决策服务。"
-}

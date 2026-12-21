@@ -7,7 +7,7 @@ import jakarta.validation.constraints.Size;
 import java.util.List;
 
 /**
- * 从零创建的入参（见 docs/RESUME-REQUIREMENTS.md §4.8）。
+ * 从零创建的入参。
  *
  * 只收"最少必要的字段"：白手起家的人本来就不知道写什么，字段越少越填得下去。
  * 每段经历用同一个 {@link Entry}，前端就是同一张可增删的小卡片。

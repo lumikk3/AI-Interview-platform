@@ -57,7 +57,7 @@ export function applyOptimization(id, optimizationId, sections) {
 /**
  * 从零创建：把采集到的素材交给模型整理成简历正文。
  *
- * 后端**不落库**（见 docs/RESUME-REQUIREMENTS.md §4.8）：返回的正文先给用户看和改，
+ * 后端**不落库**：返回的正文先给用户看和改，
  * 确认后再走 createResume 保存。什么素材都不给也能调，回来的是一份带占位符的骨架。
  */
 export function draftResume(materials) {

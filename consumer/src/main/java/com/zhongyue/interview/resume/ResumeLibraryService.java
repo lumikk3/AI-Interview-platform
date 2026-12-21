@@ -79,7 +79,7 @@ public class ResumeLibraryService {
         this.modelCalls = modelCalls;
     }
 
-    // ---------- 从零创建（见 docs/RESUME-REQUIREMENTS.md §4.8）----------
+    // ---------- 从零创建 ----------
 
     /**
      * 素材 → 简历正文。

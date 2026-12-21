@@ -36,7 +36,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.UUID;
 
-/** 简历库接口，见 docs/RESUME-REQUIREMENTS.md §6。 */
+/** 简历库接口。 */
 @RestController
 @RequestMapping("/api/v1/resumes")
 public class ResumeLibraryController {

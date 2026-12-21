@@ -19,7 +19,7 @@
 | Java 侧适配 | `PythonOrchestratorAdapter` 等 | 灰度开关控制：开关打开走 Python 编排，关闭时 bean 不存在、回退到既有 provider |
 | Supervisor 交接 | `orchestration/` | 类型化 handoff、`shouldFollowUp` / `citeSpan`、上下文预算（约 4200 token 的检索预算）、三层记忆 |
 | 评测体系 | `orchestration/` + `docs/` | 30 例评测集、独立 judge、full 与 consistency 双门禁、评分校准与采样、可独立运行的评测 CLI |
-| 部署与文档 | `docker-compose*.yml`、`.env.orchestration.example`、Redis TTL checkpointer、`docs/` | 离线全栈 compose、受限网络下的本地覆盖、评测证据包与状态记录 |
+| 部署与文档 | `docker-compose*.yml`、`.env.orchestration.example`、Redis TTL checkpointer、`docs/` | 离线全栈 compose、受限网络下的本地覆盖、编排与评测文档 |
 
 ## 不属于我的部分（上游平台既有实现）
 
@@ -38,4 +38,4 @@
 
 ## 可核验的评测结论（含失败记录）
 
-评测不是只有好看的数：早期一次真实全量跑分是 **full 16/30（53.33%，门禁未通过）**，之后针对歧义用例、评分口径、judge 投票方式做了修复，复跑为 **full 29/30（96.67%，门禁通过）**，consistency 方差为 0.0。两轮结果都保留在 `docs/` 里，没有删掉失败那一轮。
+评测不是只有好看的数：早期一次真实全量跑分是 **full 16/30（53.33%，门禁未通过）**，之后针对歧义用例、评分口径、judge 投票方式做了修复，复跑为 **full 29/30（96.67%，门禁通过）**，consistency 方差为 0.0。两轮报告都保留在 `orchestration/reports/`，没有删掉失败那一轮。

@@ -129,5 +129,5 @@ if ($exitCode -ne 0) {
 }
 
 Write-Host '真实供应商 E2E PASSED' -ForegroundColor Green
-Write-Host '注意：浏览器真摄像头录制属于人工验收，见 docs/STATUS.md。' -ForegroundColor DarkGray
+Write-Host '注意：浏览器真摄像头录制属于人工验收。' -ForegroundColor DarkGray
 exit 0

@@ -3,7 +3,7 @@
 面向**开发与维护者**：代码怎么组织、一次练习在系统里怎么流动、改哪里、扩展点在哪。
 
 - 使用与部署：见 [USER-GUIDE.md](USER-GUIDE.md) / [DEPLOYMENT.md](DEPLOYMENT.md)
-- 完成度与验证证据：见 [STATUS.md](STATUS.md)
+- 编排层改造：见 [ORCHESTRATION.md](ORCHESTRATION.md) / [EVALUATION.md](EVALUATION.md)
 
 ---
 
@@ -81,7 +81,7 @@ AI-Interview/
 - **新体系（`practice` + `analysis` + `avatar` + `security`）**：练习面试主线，有完整测试与验收；
 - **遗留体系（其余包）**：项目早期的「简历改写 / 编程题 / 候选人管理 / 语音对话」功能。
   它们依赖未被 Flyway 管理的表，部分接口调用即 500；现在统一要求 Bearer Token（见 3.3），
-  但保留还是删除属于待决策项（见 STATUS.md）。
+  但保留还是删除仍在评估中。
 
 ### 3.3 遗留接口的鉴权
 
@@ -397,11 +397,11 @@ python scripts/split-avatar-sheet.py                # 输出素材 + 预览图
 python scripts/split-avatar-sheet.py --preview-only # 只出预览，先看效果再决定
 ```
 
-预览图在 `docs/images/avatar-crop-preview.png`（放在棋盘格上，能一眼看出是否残留卡片底）。
+预览图输出到 `docs/images/avatar-crop-preview.png`（放在棋盘格上，能一眼看出是否残留卡片底），该文件由脚本生成、不入库。
 
 ### 5.9 `quota` —— 成本护栏
 
-模型调用是共享成本，这里给它上锁（需求见 [COST-GUARD-REQUIREMENTS.md](COST-GUARD-REQUIREMENTS.md)）：
+模型调用是共享成本，这里给它上锁：
 
 | 类 | 职责 |
 | --- | --- |
@@ -760,4 +760,4 @@ curl http://localhost:8088/actuator/prometheus | Select-String analysis_
     音量为 0 时回到闭唇帧，音量分析不可用时降级为定时轮换。详见 5.8。
 14. **数字人素材依赖那张组合图**：`web/public/assets/avatar/avatar-expression-sheet.png`
     既是运行素材也是切图脚本的输入（约 2.4MB）。换人物时必须重新跑脚本，
-    并检查 `docs/images/avatar-crop-preview.png`。
+    并检查脚本生成的 `docs/images/avatar-crop-preview.png`。

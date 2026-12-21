@@ -2,8 +2,8 @@
 
 为什么是消融而不是 A/B：
 
-- 与「原 Java provider」的 A/B 需要同时起后端、数据库与模型凭证（`docs/VERIFICATION.md`
-  把这项目前记为 `not_run`），成本高且变量多；
+- 与「原 Java provider」的 A/B 需要同时起后端、数据库与模型凭证（这一项目前仍记为 `not_run`），
+  成本高且变量多；
 - 消融只改 Python 编排内部的一个开关，其余全不变，**归因干净**：
   通过率/延迟/token 的变化只能来自这一个变量。
 
@@ -247,7 +247,7 @@ def _report(result: dict[str, Any]) -> str:
     lines.extend([
         "",
         "> 这不是「Python 编排 vs 原 Java provider」的 A/B：后者需要同时起后端、数据库与模型凭证，",
-        "> 在 `docs/VERIFICATION.md` 中仍记为 `not_run`。消融只回答「改造里的哪一层在起作用」。",
+        "> 这一项目前仍记为 `not_run`。消融只回答「改造里的哪一层在起作用」。",
         "",
         "## 总体结果",
         "",

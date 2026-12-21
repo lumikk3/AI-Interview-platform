@@ -160,7 +160,7 @@ uv run python evaluate.py --mode consistency --case-id too_lenient-01
 **结论（口径限定）：** 确定性链路 smoke 8/8 可复跑；真实模型 full 29/30（96.67%，90% 门禁通过）。
 但这一轮同时做了三件事——重写标注歧义用例、把类别阈值写进 judge prompt、加确定性追问闸门，
 所以它证明的是「当前链路在这套用例上可判定、可门禁」，**不**证明「比原 Java 实现更好」：
-后者需要 A/B，而 A/B 仍缺（`docs/VERIFICATION.md` 第 9.4 节把原 provider 的真实回滚调用记为 `not_run`）。
+后者需要 A/B，而 A/B 仍缺（原 provider 的真实回滚调用仍记为 `not_run`）。
 能独立复跑、且每次只改一个变量的是消融报告（见 3.4）。
 
 ### 消融评测（真实执行，每次只改一个变量）
@@ -242,7 +242,7 @@ uv run python evaluate.py --mode consistency --case-id too_lenient-01
 ### 6.1 明确不做的：与原 Java provider 的 A/B
 
 仓库根目录只有 `.env.example`，没有 `Ali_API_KEY`，Java 侧原 provider 调不了真实模型，A/B 无法执行
-（与 `docs/VERIFICATION.md` 第 9.4 节的 `not_run` 一致）。
+（因此这一项仍记为 `not_run`）。
 
 因此对外口径是：**「改造后可回退、可降级、每层作用可量化」，而不是「改造后更准」**——
 前者有开关注释测试、故障矩阵与消融数据支撑；后者需要凭证，属已知缺口，不编数字。

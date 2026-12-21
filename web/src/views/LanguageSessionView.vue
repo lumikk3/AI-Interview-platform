@@ -426,7 +426,7 @@ function backToList() {
           <p>{{ session.target }} · {{ sessionSubtitle(session, t) }}</p>
         </div>
         <div v-if="!finished" class="heading-actions">
-          <!-- L2 实时对话：通道已通，实时识别输入待修（见 docs/STATUS.md），修好后再把开关放出来 -->
+          <!-- L2 实时对话：通道已通，实时识别输入待修，修好后再把开关放出来 -->
           <el-switch v-if="false" v-model="liveMode" :active-text="t('languageSession.liveMode')" @change="changeLiveMode" />
           <el-button class="soft-button" :loading="busy" @click="finish">
             <el-icon><Finished /></el-icon> {{ t('languageSession.finishReview') }}
