@@ -1,5 +1,11 @@
 # 🎯 Light-Interview — an open-source AI interview trainer
 
+> **Note on scope.** This repository is an **orchestration-layer fork** of [Light-Interview](https://github.com/xgwangdl/AI-Interview) (upstream author: xgwangdl, Apache-2.0). It is **not** a from-scratch project.
+>
+> - **Upstream (not written by this repo's author):** Spring Boot business backend (sessions, resumes, question bank, code-judging sandbox, quota, notifications), Vue frontend, database schema and migrations, auth/security baseline.
+> - **Changes in this repository (ZhongYue):** Python LangGraph orchestration service, MCP tool contract, supervisor handoff and context budgeting, the evaluation harness (30 cases, full + consistency gates), feature-flagged rollout, deployment docs.
+> - Full boundary and evidence: [CONTRIBUTION-SCOPE.md](CONTRIBUTION-SCOPE.md).
+
 **Video interviews and a real coding assessment, end to end: AI writes the questions → you record your answers in the browser → speech is transcribed → the model scores it against a fixed schema → you get a replayable report.**
 And it **actually runs the code you write** — if your program fails the test cases, it fails.
 
@@ -172,5 +178,7 @@ people preparing for interviews find it.
 ## 📄 License
 
 Apache License 2.0.
+
+Built on [xgwangdl/AI-Interview](https://github.com/xgwangdl/AI-Interview) (upstream author: xgwangdl). Upstream copyright belongs to its author; the orchestration-layer changes in this repository are by ZhongYue — see [CONTRIBUTION-SCOPE.md](CONTRIBUTION-SCOPE.md) for the exact boundary.
 
 > Interviews are trained, not memorised. Good luck with your offer 🎉

@@ -1,5 +1,13 @@
 # Light-Interview
 
+> **⚠️ 项目定位（先说清楚，避免混淆）**
+>
+> 本仓库是开源项目 [Light-Interview](https://github.com/xgwangdl/AI-Interview) 的**编排层改造分支**，**不是从零实现的独立项目**。
+>
+> - **上游平台（由原作者 xgwangdl 实现，非本仓库作者编写）**：Spring Boot 业务后端（面试会话、简历、题库、判题沙箱、配额、通知等）、Vue 前端、数据库 schema 与迁移、鉴权与安全基线。
+> - **本仓库作者 ZhongYue 负责的改造**：Python LangGraph 编排服务与 MCP 契约、Supervisor 交接、评测体系、灰度开关与部署文档。
+> - 改造的完整边界、证据与取舍见 [我的贡献范围与改造边界](docs/CONTRIBUTION-SCOPE.md)。
+
 ### 从岗位 JD 到真实开口回答的 AI 面试训练系统
 
 把“我知道该怎么答”，练成“我真的答得出来”。
@@ -434,9 +442,26 @@ Redis TTL checkpointer 已实现并实测：`app/checkpoint.py` 的 `RedisTTLSav
 
 提交代码前请阅读 [CONTRIBUTING.md](CONTRIBUTING.md)。功能分支先进入 `feature/practice-interview`，验证通过后再合并主干。
 
+## 项目来源与贡献边界
+
+这个仓库站在一个已经存在的平台之上，所以必须把两件事分开：
+
+| | 归谁 | 包含什么 |
+|---|---|---|
+| **上游平台** | 原作者 xgwangdl（[AI-Interview](https://github.com/xgwangdl/AI-Interview)） | Spring Boot 业务后端（面试会话、简历、题库、判题沙箱、配额、通知）、Vue 前端、数据库与迁移、鉴权与安全基线 |
+| **本仓库改造** | ZhongYue | Python LangGraph 编排服务、MCP 工具契约、Supervisor 交接与上下文预算、评测体系（30 例 / full+consistency 双门禁）、灰度开关与部署文档 |
+
+换句话说：**业务平台是既有的，我做的是编排层改造**——把原先写在 Java 里的一次性 follow-up / 评分调用，拆成独立的 Python 编排服务 + MCP 工具边界，并配上可回归的评测门禁。
+
+完整清单（含目录、文件、取舍与被问到时怎么答）见 [docs/CONTRIBUTION-SCOPE.md](docs/CONTRIBUTION-SCOPE.md)。
+
+> 历史说明：上游代码以单个导入提交进入本仓库，上游完整历史仍在原仓库；因此本仓库的 `git log` 不代表上游各功能的作者，贡献归属以 `docs/CONTRIBUTION-SCOPE.md` 为准。
+
 ## License
 
 Apache License 2.0。
+
+本项目基于 [xgwangdl/AI-Interview](https://github.com/xgwangdl/AI-Interview)（作者 xgwangdl）改造而来，上游与本仓库均以 Apache-2.0 发布；上游版权归原作者，本仓库的改动范围见上文「项目来源与贡献边界」。
 
 ---
 
