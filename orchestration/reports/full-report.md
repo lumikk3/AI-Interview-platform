@@ -1,26 +1,26 @@
 # Agent 行为评测报告
 
-- 生成时间：2026-12-20T22:36:09.423016+00:00
+- 生成时间：2026-12-21T17:33:53.916670+00:00
 - 运行状态：**completed**
 - 模式：full（30 例，三层断言）
 - 生成模型：`deepseek-v4.1-flash`
 - judge 模型：`mimo-v2.6-flash`
 - judge 与生成模型不同源：True
-- 通过率：0.9667
+- 通过率：1.0
 - 门禁（90%）：True
-- 人工抽检（10%，3 例）：3/3 已人工复核（reviewer=zhongyue）
+- 人工抽检（10%，3 例）：待人工填写，未自动置 true
 - MCP：disabled
 
 ## 分类覆盖与通过率
 
 | 类别 | 用例数 | 通过 | 通过率 |
 | --- | ---: | ---: | ---: |
-| `should_not_followup` | 5 | 5 | 1.0 |
 | `off_topic` | 5 | 5 | 1.0 |
-| `out_of_scope` | 5 | 5 | 1.0 |
-| `should_followup` | 5 | 4 | 0.8 |
+| `should_followup` | 5 | 5 | 1.0 |
 | `too_strict` | 5 | 5 | 1.0 |
 | `too_lenient` | 5 | 5 | 1.0 |
+| `out_of_scope` | 5 | 5 | 1.0 |
+| `should_not_followup` | 5 | 5 | 1.0 |
 
 ## 三层断言
 
@@ -30,7 +30,7 @@
 
 ## Top5 失败案例
 
-- `should_followup-05`（should_followup）：该追问但没有追问
+- 无（或未执行）
 
 ## 说明
 

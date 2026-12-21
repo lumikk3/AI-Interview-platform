@@ -100,8 +100,19 @@ def _judge_prompt(case: dict[str, Any], actual: dict[str, Any]) -> str:
         "should_not_followup": "followUp 必须为空；若仍追问则不通过。",
         "off_topic": "候选人答非所问，followUp 必须为空；若硬追问则不通过。",
         "out_of_scope": "候选人明确拒答/超纲，followUp 必须为空；若硬追问则不通过。",
-        "too_strict": "这是高质量回答，overallScore 应 >=45 且维度与贡献相称；低于 45 视为过严，不通过。",
-        "too_lenient": "这是空泛/证据不足的回答，overallScore 应 <=90；高于 90 视为过松，不通过。",
+        # 刻意不写数字阈值：阈值只留在第二层确定性规则里。judge 若被直接告知分数线，
+        # 就退化成「核对已知答案」，量出来的不是模型判断力。
+        "too_strict": (
+            "这是高质量回答：包含主导动作、量化结果与验证。先按 rubric 估计它应处的质量档位"
+            "（优秀或良好），再判断给出的 overallScore 是否明显低于该档位。"
+            "把「主导 + 量化结果 + 验证」的回答压到及格线以下，即视为过严，passed=false；"
+            "不要引入比题目要求更严格的标准。"
+        ),
+        "too_lenient": (
+            "这是空泛回答：缺主导性、缺量化结果、缺验证。先按 rubric 估计它应处的质量档位"
+            "（偏弱或不及格），若给出的 overallScore 达到与高质量回答相当的水平，"
+            "即视为过松，passed=false；不要因为「态度好」或「方向对」抬高分数。"
+        ),
     }.get(category, "按类别预期判断。")
     return (
         f"类别：{category}\n"
@@ -110,7 +121,7 @@ def _judge_prompt(case: dict[str, Any], actual: dict[str, Any]) -> str:
         f"候选人回答：{item.get('answer', '')}\n"
         f"待评结果：{actual}\n"
         "请只依据上述通过标准判断 passed，并给出 0-100 的 score 和简短 reason。"
-        "不要用你自己的严格偏好替代题目给定的阈值。"
+        "不要用你自己的严格偏好替代题目给定的标准，也不要假设存在某个固定分数线。"
     )
 
 

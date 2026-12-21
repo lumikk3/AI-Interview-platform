@@ -43,10 +43,24 @@ def _actual(state: dict[str, Any]) -> dict[str, Any]:
     return {"followUp": state.get("decision"), "evaluation": state.get("evaluation")}
 
 
-def _existing_human_review() -> list[dict]:
+def _case_digest(case: dict) -> str:
+    """用例内容指纹：用例被改写后，旧的「已复核」不能再算数。"""
+    import hashlib
+
+    payload = json.dumps({"id": case.get("id"), "input": case.get("input")},
+                         ensure_ascii=False, sort_keys=True)
+    return hashlib.sha256(payload.encode()).hexdigest()[:12]
+
+
+def _existing_human_review(cases: list[dict]) -> list[dict]:
+    """只认仍然对得上当前用例的复核记录；用例变了就重新抽样为未复核。"""
     if not HUMAN_REVIEW.exists():
         return []
-    return [json.loads(line) for line in HUMAN_REVIEW.read_text("utf-8").splitlines() if line.strip()]
+    rows = [json.loads(line) for line in HUMAN_REVIEW.read_text("utf-8").splitlines() if line.strip()]
+    digests = {_case_digest(case): case.get("id") for case in cases}
+    valid = [row for row in rows
+             if row.get("caseDigest") and digests.get(row["caseDigest"]) == row.get("caseId")]
+    return valid if len(valid) == len(rows) and valid else []
 
 
 def _human_sample(cases: list[dict]) -> list[dict]:
@@ -54,7 +68,8 @@ def _human_sample(cases: list[dict]) -> list[dict]:
     sample = cases[::10][:3]
     return [
         {"caseId": case["id"], "category": case["category"], "reviewed": False,
-         "reviewer": None, "note": "待人工抽检：核对 judge 结论与规则结论是否一致"}
+         "reviewer": None, "caseDigest": _case_digest(case),
+         "note": "待人工抽检：核对 judge 结论与规则结论是否一致"}
         for case in sample
     ]
 
@@ -194,10 +209,11 @@ async def run_full(settings: Settings, *, gate: bool = False) -> dict[str, Any]:
             "total": len(subset), "passed": category_passed,
             "passRate": round(category_passed / len(subset), 4),
         }
-    # 已有人工记录时保留，不能每次 full 都把 reviewed=true 覆盖回 false。
-    sample = _existing_human_review() or _human_sample(cases)
+    # 已有人工记录时保留，但仅当它们对得上当前用例内容；换了数据集就重新抽样。
+    existing = _existing_human_review(cases)
+    sample = existing or _human_sample(cases)
     HUMAN_REVIEW.parent.mkdir(parents=True, exist_ok=True)
-    if not _existing_human_review():
+    if not existing:
         HUMAN_REVIEW.write_text(
             "\n".join(json.dumps(item, ensure_ascii=False) for item in sample) + "\n", "utf-8")
     status.update({

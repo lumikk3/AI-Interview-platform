@@ -1,4 +1,3 @@
-{"caseId": "should_followup-01", "category": "should_followup", "reviewed": true, "reviewer": "zhongyue", "note": "通过"}
-{"caseId": "off_topic-01", "category": "off_topic", "reviewed": true, "reviewer": "zhongyue", "note": "通过"}
-{"caseId": "too_strict-01", "category": "too_strict", "reviewed": true, "reviewer": "zhongyue", "note": "通过"}
-
+{"caseId": "should_followup-01", "category": "should_followup", "reviewed": false, "reviewer": null, "caseDigest": "d97e44d783e3", "note": "待人工抽检：核对 judge 结论与规则结论是否一致"}
+{"caseId": "off_topic-01", "category": "off_topic", "reviewed": false, "reviewer": null, "caseDigest": "23e758368780", "note": "待人工抽检：核对 judge 结论与规则结论是否一致"}
+{"caseId": "too_strict-01", "category": "too_strict", "reviewed": false, "reviewer": null, "caseDigest": "53610070f413", "note": "待人工抽检：核对 judge 结论与规则结论是否一致"}
