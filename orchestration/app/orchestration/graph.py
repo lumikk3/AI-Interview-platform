@@ -17,6 +17,7 @@ from app.llm import LlmUnavailable, StructuredLlm
 from app.mcp.client import McpTools
 from app.memory import build_memory
 from app.orchestration.supervisor import MAX_STEPS, aggregate, route
+from app.orchestration.tool_plan import plan_for, static_plan
 from app.prompts import render_prompt
 from app.validation import OutputValidationError, validate_and_repair
 
@@ -34,6 +35,7 @@ class GraphState(TypedDict, total=False):
     context_inputs: dict[str, str]
     context_report: dict[str, Any]
     retrieved: dict[str, Any]
+    tool_plan: dict[str, Any]
     decision: dict[str, Any]
     evaluation: dict[str, Any]
     raw_response: str
@@ -159,7 +161,7 @@ def _fallback_evaluation(request: dict[str, Any], reason: str) -> dict[str, Any]
 
 
 class OrchestrationNodes:
-    # 固定 DAG 只有 5 个节点；显式上限用于 Supervisor 的防死循环边界。
+    # 固定 DAG 只有 6 个节点；显式上限用于 Supervisor 的防死循环边界。
     max_steps = MAX_STEPS
 
     def __init__(self, settings: Settings, llm: StructuredLlm, mcp: McpTools):
@@ -219,24 +221,42 @@ class OrchestrationNodes:
         return {"request": request, "handoff": handoff.model_dump(),
                 "context_inputs": context_inputs, "trace": trace}
 
+    async def plan_tools(self, state: GraphState) -> dict[str, Any]:
+        """决定本轮调用哪些只读 MCP 工具：static=改造前规则，llm=模型决策。"""
+        started = time.perf_counter()
+        request = state["request"]
+        plan, rejected, fell_back = await plan_for(
+            self.llm, request, self.settings.tool_selection)
+        trace = [_trace("plan_tools", "supervisor", plan.mode, started,
+                        {"plan": plan.model_dump(), "rejected": rejected})]
+        updates: dict[str, Any] = {"tool_plan": plan.model_dump(), "trace": trace}
+        if fell_back:
+            # 工具选择失败只降级这一环，主流程继续走确定性检索。
+            updates["degraded"] = True
+            updates["degradation_reason"] = _merge_reason(
+                state.get("degradation_reason"), plan.rationale)
+        return updates
+
     async def retrieve(self, state: GraphState) -> dict[str, Any]:
         started = time.perf_counter()
         request = state["request"]
-        source = state["handoff"]["payload"]
-        retrieved: dict[str, Any] = {"chunks": [], "items": []}
+        plan = state.get("tool_plan") or static_plan(request).model_dump()
+        retrieved: dict[str, Any] = {"chunks": [], "items": [], "calls": []}
         failure: str | None = None
-        try:
-            if request["operation"] == "follow_up" and source.get("resumeName"):
-                chunks = await self.mcp.search_resume_chunks(
-                    owner_id=source.get("ownerId", ""), resume_name=source["resumeName"],
-                    query=source.get("rootQuestion", ""))
-                retrieved = {"chunks": chunks}
-            elif request["operation"] == "evaluate":
-                items = await self.mcp.search_question_bank(
-                    owner_id=source.get("ownerId", ""), query=source.get("questionText", ""), limit=3)
-                retrieved = {"items": items}
-        except Exception as exc:  # noqa: BLE001 - SDK、网络或序列化异常都必须确定性降级。
-            failure = f"{type(exc).__name__}: {exc}"
+        for call in plan.get("calls") or []:
+            name = str(call.get("name", ""))
+            arguments = dict(call.get("arguments") or {})
+            try:
+                payload = await getattr(self.mcp, name)(**arguments)
+                if name == "search_resume_chunks":
+                    retrieved["chunks"] = payload
+                else:
+                    retrieved["items"] = payload
+                retrieved["calls"].append({"name": name, "ok": True})
+            except Exception as exc:  # noqa: BLE001 - SDK、网络或序列化异常都必须确定性降级。
+                failure = _merge_reason(failure, f"{name}: {type(exc).__name__}: {exc}")
+                retrieved["calls"].append(
+                    {"name": name, "ok": False, "error": type(exc).__name__})
         # 检索结果必须进入预算，而不是在预算之后直接拼进 Prompt。
         inputs = state["context_inputs"]
         degraded_fields: list[str] = []
@@ -248,7 +268,8 @@ class OrchestrationNodes:
         report = context_report(context, total_limit=self.settings.max_context_tokens,
                                 degraded_fields=degraded_fields)
         trace = [_trace("retrieve", "retriever", "mcp", started,
-                        {"retrieved": retrieved, "error": failure})]
+                        {"retrieved": retrieved, "error": failure,
+                         "planMode": plan.get("mode")})]
         trace.append(_trace("context", "supervisor", None, started, report,
                             report["promptTokens"]))
         updates: dict[str, Any] = {
@@ -257,7 +278,8 @@ class OrchestrationNodes:
         }
         if failure:
             updates["degraded"] = True
-            updates["degradation_reason"] = failure
+            updates["degradation_reason"] = _merge_reason(
+                state.get("degradation_reason"), failure)
         return updates
 
     async def followup(self, state: GraphState) -> dict[str, Any]:
@@ -365,12 +387,14 @@ class OrchestrationNodes:
     def build(self, checkpointer=None):
         graph = StateGraph(GraphState)
         graph.add_node("load_context", self.load_context)
+        graph.add_node("plan_tools", self.plan_tools)
         graph.add_node("retrieve", self.retrieve)
         graph.add_node("followup", self.followup)
         graph.add_node("evaluate", self.evaluate)
         graph.add_node("emit", self.emit)
         graph.add_edge(START, "load_context")
-        graph.add_edge("load_context", "retrieve")
+        graph.add_edge("load_context", "plan_tools")
+        graph.add_edge("plan_tools", "retrieve")
         graph.add_edge("retrieve", "followup")
         graph.add_conditional_edges("followup", self.route_after_followup,
                                     {"evaluate": "evaluate", "emit": "emit"})

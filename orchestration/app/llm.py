@@ -61,6 +61,27 @@ class StructuredLlm:
             latency_ms=int((time.perf_counter() - started) * 1000),
         )
 
+    async def invoke_tools(self, *, system: str, user: str,
+                           tools: list[dict[str, object]]) -> list[dict[str, object]]:
+        """让模型在给定工具白名单里做选择；返回原始 tool_calls（未做白名单/作用域校验）。"""
+        if not self.enabled or self.client is None:
+            raise LlmUnavailable("Python LLM 未配置，工具选择走静态规则")
+        started = time.perf_counter()
+        try:
+            bound = self.client.bind_tools(tools)
+            response = await bound.ainvoke(
+                [("system", system), ("human", user)],
+                config={"run_timeout": self.settings.llm_timeout_seconds},
+            )
+        except Exception as exc:  # provider/网络/参数错误都回退静态规则
+            raise LlmUnavailable(f"工具选择调用失败或超时: {type(exc).__name__}") from exc
+        calls = list(getattr(response, "tool_calls", None) or [])
+        if self.settings.log_level.upper() == "DEBUG":
+            # 只记录次数与耗时，不记录模型参数内容。
+            print(f"tool_selection calls={len(calls)} "
+                  f"latencyMs={int((time.perf_counter() - started) * 1000)}")
+        return calls
+
     async def invoke_json(self, *, system: str, user: str) -> LlmResult:
         if not self.enabled or self.client is None:
             raise LlmUnavailable("Python LLM 未配置，使用确定性降级")

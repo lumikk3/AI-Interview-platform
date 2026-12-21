@@ -30,6 +30,10 @@ class Settings(BaseSettings):
     # 一致性评测可开启 rubric 档位校准：把 overall/dimensions 对齐到 25/50/70/90 四档。
     score_bands: bool = False
 
+    # 工具选择模式：static=改造前的确定性规则；llm=模型决定是否检索/检索什么。
+    # 默认 static，线上行为与改造前逐字一致；llm 只在评测/灰度开启，失败自动回退。
+    tool_selection: str = "static"
+
     mcp_transport: str = "streamable_http"
     mcp_server_url: str = "http://127.0.0.1:8088/mcp"
     mcp_stdio_command: str = "py"

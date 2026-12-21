@@ -22,7 +22,9 @@ START
   ↓
 load_context（Supervisor 路由 + 三层记忆）
   ↓
-retrieve（MCP 检索 + 4200 预算裁剪）
+plan_tools（工具选择：static 规则 / llm 模型；只读白名单 + 作用域强制）
+  ↓
+retrieve（执行工具计划 + 4200 预算裁剪）
   ↓
 followup ── operation=evaluate ──→ evaluate
   └────── operation=follow_up ───→ emit
@@ -73,6 +75,23 @@ Supervisor 不是“多 Agent 群聊”，而是规则优先的路由器与结�
 
 超时逐层递减：Java 外层上限 5 秒（默认读超时 3.5 秒）→ Python 编排 3.5 秒 → LLM 3 秒 → MCP tool 1.5 秒。MCP 或 LLM 不可用时，图走确定性降级，主流程不因编排依赖无法启动。
 
+## 工具选择（`PYTHON_TOOL_SELECTION`）
+
+`plan_tools` 是唯一的模型决策点，默认关闭：
+
+| 模式 | 行为 | 用途 |
+| --- | --- | --- |
+| `static`（默认） | 与改造前逐字一致：追问且有简历名才检索简历，评分才检索题库 | 线上链路，行为不变 |
+| `llm` | 模型在只读工具白名单里决定「是否检索、检索哪个」，最多 2 次 | 评测 / 灰度 |
+
+模型**不能**触碰的三样东西：
+
+- **副作用**：`run_code_judge` 会消耗配额并运行别人的代码，**不进入模型白名单**，仍由确定性路径调用；
+- **作用域**：`owner_id` 永远取请求方给定值并覆盖模型输出，模型编造的 owner 被丢弃；
+- **简历边界**：`resume_name` 必须与请求一致，否则该次调用被拒。
+
+失败处理：非法调用逐条拒绝并记录；全部被拒或 provider 失败 → 回退 `static` 并把 `degraded=true`，主流程不中断。可观测性落在 `trace` 的 `plan_tools` 节点（`mode` / `calls` / `rejected`），`retrieve` 节点记录 `planMode`。
+
 ## 部署边界
 
 - 本地开发使用 Streamable HTTP 或 SSE；Docker Compose 的 full profile 使用 SSE。
@@ -83,7 +102,9 @@ Supervisor 不是“多 Agent 群聊”，而是规则优先的路由器与结�
 
 ## 评测证据
 
-`orchestration/tests/cases/agent_cases.jsonl` 含 6 类 × 5 例 = 30 例；`smoke_cases.jsonl` 固定 8 例。
+`orchestration/tests/cases/agent_cases.jsonl` 含 6 类 × 5 例 = 30 例，每类的 5 例来自 5 个不同岗位/题目（共 10 个场景，每个场景 3 个不同答案，不是同一道题的改写）；`smoke_cases.jsonl` 固定 8 例、覆盖 5 个岗位。
+
+消融评测见 `orchestration/ablation.py`：同一批用例、每次只改一个变量（闸门 / repair / 预算 / 工具选择），报告落 `reports/ab-baseline.md`，节点级聚合由 `aggregate_trace.py` 生成。
 
 - smoke：真实执行确定性图路径 + Schema/规则断言，低于 90% 非零退出。
 - full：需要真实生成模型与独立 judge provider；无凭证时明确 `not_run`，不伪造模型通过率。
