@@ -16,7 +16,7 @@
 |---|---|---|
 | Python 编排服务 | `orchestration/` | LangGraph 图编排，承接 `follow_up` / `evaluate` 两类决策；checkpoint 与 trace；MCP 客户端调用 Java 工具 |
 | MCP 工具契约 | `consumer/.../orchestration/JavaMcpTools*.java` | 把题库检索、代码判题、简历检索暴露为 MCP 工具；owner 隔离、结果裁剪、判题租约与硬超时 |
-| Java 侧适配 | `PythonOrchestratorAdapter` 等 | 灰度开关控制：开关打开走 Python 编排，关闭时 bean 不存在、回退到既有 provider |
+| Java 侧适配 | `PythonOrchestratorAdapter` 等 | 灰度开关控制：开关打开走 Python 编排，关闭时 bean 不存在、回退到既有 provider；在 `PracticeFollowUpService` / `AnalysisJobService` 两处调用点补 owner/session 入参与开关分支，不改业务规则 |
 | Supervisor 交接 | `orchestration/` | 类型化 handoff、`shouldFollowUp` / `citeSpan`、上下文预算（约 4200 token 的检索预算）、三层记忆 |
 | 评测体系 | `orchestration/` + `docs/` | 30 例评测集、独立 judge、full 与 consistency 双门禁、评分校准与采样、可独立运行的评测 CLI |
 | 部署与文档 | `docker-compose*.yml`、`.env.orchestration.example`、Redis TTL checkpointer、`docs/` | 离线全栈 compose、受限网络下的本地覆盖、编排与评测文档 |
@@ -29,6 +29,8 @@
 - 鉴权、限流、安全基线等平台基础设施
 
 这些部分的实现细节不是我的工作产出；评审时如果被问到，正确回答是「这属于上游平台，我在它之上做编排层改造」。
+
+补充边界：我只在 follow-up 与评分两个调用点加了编排接入（多传 `ownerId / sessionId / answerId` + 开关分支），没有改写业务规则或数据模型；最终结果校验沿用上游既有的 `EvaluationResultValidator`。
 
 ## 仓库与历史说明
 

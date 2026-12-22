@@ -31,7 +31,7 @@
 | 归属 | 范围 | 位置 |
 | --- | --- | --- |
 | **上游平台**（原作者 xgwangdl） | Spring Boot 业务后端（面试会话、简历、题库、判题沙箱、配额、通知、报告）、Vue 前端、数据库 schema 与迁移、鉴权与安全基线 | `consumer/`、`common/`、`web/` |
-| **本仓库改动**（ZhongYue） | Python LangGraph 编排服务、MCP 工具契约、Supervisor 与上下文预算、模型输出校验、Agent 行为评测体系、灰度开关、编排部署与文档 | `orchestration/`、`docs/ORCHESTRATION.md`、`docs/EVALUATION.md` |
+| **本仓库改动**（ZhongYue） | Python LangGraph 编排服务、Java 侧 MCP Server 与灰度适配、Supervisor 与上下文预算、模型输出校验、Agent 行为评测体系、灰度开关、编排部署与文档 | `orchestration/`、`consumer/.../orchestration/`、`docker-compose*.yml`、`docs/ORCHESTRATION.md`、`docs/EVALUATION.md` |
 
 - 业务数据与最终校验仍在 Java：Python 不复制题库、报告或简历库，也不新增第二套业务状态源。
 - 前端 API、既有业务规则、数据库语义均未改动，因此可以随时关掉开关回滚到原实现。
@@ -39,7 +39,7 @@
 
 ## 平台能力（上游既有实现）
 
-> 以下能力来自上游平台，用于说明项目全貌；本仓库未修改这部分代码。
+> 以下能力来自上游平台，用于说明项目全貌；本仓库没有重写这些业务逻辑，只在 follow-up 与评分两处调用点加了编排开关分支（开关关闭时行为与上游一致）。
 
 ```mermaid
 flowchart LR
@@ -97,6 +97,7 @@ Vue → Java（不变）→ 内部 HTTP → Python LangGraph → MCP client → 
 ### 1. 边界与开关
 
 - Python 只负责这两个决策节点与本轮临时上下文、脱敏执行轨迹；出题、报告、错题本、题库、沙箱、持久化仍由 Java 负责。
+- 与上游的唯一耦合点：`PracticeFollowUpService` / `AnalysisJobService` 组装上下文时多传 `ownerId / sessionId / answerId`，再由 `PythonOrchestratorAdapter` 决定走 Python 还是原 provider；业务规则未改。
 - `PRACTICE_ORCHESTRATOR_ENABLED=false` 时 Spring 不创建 `PythonOrchestratorAdapter`，回落到原有 `SpringAiPracticeFollowUpProvider` / `SpringAiEvaluationProvider`，可按环境或批次灰度。
 - `thread_id = session_id:turn_no`；checkpoint 只保存单轮临时图状态（默认 `InMemorySaver`，可切 `RedisTTLSaver` + `SETEX` TTL），不承担业务持久化。
 
@@ -127,7 +128,7 @@ Vue → Java（不变）→ 内部 HTTP → Python LangGraph → MCP client → 
 
 ### 5. 校验、降级与超时
 
-- 模型输出走 `Schema → 规则 → 一致性` 三层校验，失败最多 repair 1 次；仍不通过则确定性降级，由 Java `EvaluationResultValidator` 兜底。
+- 模型输出走 `Schema → 规则 → 一致性` 三层校验，失败最多 repair 1 次；仍不通过则确定性降级，由 Java 侧**上游既有**的 `EvaluationResultValidator` 兜底（未改其规则）。
 - 超时逐层递减：Java 外层 5 秒（默认读超时 3.5 秒）→ Python 编排 3.5 秒 → LLM 3 秒 → MCP 工具 1.5 秒。
 - MCP 不可达或 LLM 未配置时，图走确定性 fallback 并返回可用结果；多个降级原因合并上报，不互相覆盖。
 - `trace` 记录 `step / agent / tool / latencyMs / tokenEstimate / digest`，只存摘要，可回放排查。
